@@ -1,0 +1,24 @@
+# Build outputs
+build/
+app/build/
+.gradle/
+captures/
+
+# IDE
+.idea/
+*.iml
+
+# Local config & signing secrets (never commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# Built packages (never commit)
+*.apk
+*.aab
+
+# Misc
+.DS_Store
+*.log
+*.hprof
