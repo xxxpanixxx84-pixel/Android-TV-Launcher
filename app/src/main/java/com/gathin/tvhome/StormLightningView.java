@@ -22,14 +22,14 @@ import java.util.List;
 /**
  * Animated Assassin's Creed storm wallpaper with red sheet lightning above the clouds
  * ("Wetterleuchten über den Wolken", v3.7.7). Draw order matches the approved preview:
- *   1. Base wallpaper (storm_city_wallpaper.jpg, original brightness), center-cropped for any TV
+ *   1. Base wallpaper (storm_city_wallpaper.jpg, original ARGB_8888 brightness), center-cropped for any TV
  *      resolution/aspect ratio.
- *   2. 1-2 localized fiery-crimson cloud patches (storm_clouds_red_glow.webp via ComposeShader),
+ *   2. 1-2 localized fiery-crimson cloud patches (storm_clouds_red_glow.webp via pre-allocated ComposeShader),
  *      ONLY on remote control input (0 red glow when idle). No lightning bolt lines.
  *   3. Gothic skyline occlusion (storm_skyline_fg.webp) so dome & spires stay crisply in front.
- *   4. Far-distant & mid-ground misty atmospheric rain over the sky & city.
+ *   4. Far-distant & mid-ground misty atmospheric rain over the sky & city (batched drawLines).
  *   5. Hooded Assassin + stone parapet cutout (storm_assassin_fg.webp) in front of the city rain.
- *   6. Sparse, soft, low-contrast foreground rain in front of the Assassin.
+ *   6. Sparse, soft, low-contrast foreground rain in front of the Assassin (batched drawLines).
  */
 public final class StormLightningView extends View {
     private static final long FRAME_INTERVAL_MS = 28L; // ~35 fps: smooth and light on TV GPUs
@@ -47,17 +47,30 @@ public final class StormLightningView extends View {
     /** Peak paint alpha of a full-strength cloud patch (matches the approved preview). */
     private static final float CLOUD_PEAK_ALPHA = 242f;
 
+    // Layer-batched rain colors (cool dark storm-grey, matching each layer's original midpoint alpha).
+    private static final int RAIN_COLOR_FAR = Color.argb(20, 150, 162, 178);
+    private static final int RAIN_COLOR_MID = Color.argb(29, 164, 176, 192);
+    private static final int RAIN_COLOR_FG = Color.argb(23, 170, 182, 198);
+
     private final StormLightningEngine engine = new StormLightningEngine();
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint cloudGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix wallpaperMatrix = new Matrix();
     private final Matrix radialMatrix = new Matrix();
+    private final RadialGradient cloudFalloffRadial = new RadialGradient(
+            0f, 0f, 1f, CLOUD_FALLOFF_COLORS, CLOUD_FALLOFF_STOPS, Shader.TileMode.CLAMP);
     private final float density;
+
+    // Pre-allocated per-layer line buffers so all 284 rain drops render in 3 batched drawLines() calls.
+    private final float[] rainLinesFar = new float[StormLightningEngine.RAIN_FAR_COUNT * 4];
+    private final float[] rainLinesMid = new float[StormLightningEngine.RAIN_MID_COUNT * 4];
+    private final float[] rainLinesFg = new float[StormLightningEngine.RAIN_FG_COUNT * 4];
 
     private Bitmap wallpaper;
     private Bitmap cloudGlowBitmap;
     private BitmapShader cloudBitmapShader;
+    private ComposeShader cloudComposeShader;
     private Bitmap skylineFgBitmap;
     private Bitmap assassinFgBitmap;
     private boolean assetsLoaded;
@@ -141,6 +154,34 @@ public final class StormLightningView extends View {
         }
     }
 
+    /** Frees all 4 full-quality storm bitmaps and shaders when hidden or under memory trim. */
+    void releaseAssets() {
+        stopLoop();
+        engine.clearFlashes();
+        cloudGlowPaint.setShader(null);
+        cloudComposeShader = null;
+        cloudBitmapShader = null;
+        if (wallpaper != null) {
+            wallpaper.recycle();
+            wallpaper = null;
+        }
+        if (cloudGlowBitmap != null) {
+            cloudGlowBitmap.recycle();
+            cloudGlowBitmap = null;
+        }
+        if (skylineFgBitmap != null) {
+            skylineFgBitmap.recycle();
+            skylineFgBitmap = null;
+        }
+        if (assassinFgBitmap != null) {
+            assassinFgBitmap.recycle();
+            assassinFgBitmap = null;
+        }
+        assetsLoaded = false;
+        lastLayoutW = 0;
+        lastLayoutH = 0;
+    }
+
     private boolean shouldAnimate() {
         return active && isAttachedToWindow()
                 && getVisibility() == VISIBLE
@@ -171,12 +212,16 @@ public final class StormLightningView extends View {
 
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inScaled = false;
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
 
         wallpaper = BitmapFactory.decodeResource(getResources(), R.drawable.storm_city_wallpaper, opts);
         cloudGlowBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.storm_clouds_red_glow, opts);
         if (cloudGlowBitmap != null) {
             cloudBitmapShader = new BitmapShader(
                     cloudGlowBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            cloudComposeShader = new ComposeShader(
+                    cloudBitmapShader, cloudFalloffRadial, PorterDuff.Mode.DST_IN);
+            cloudGlowPaint.setShader(cloudComposeShader);
         }
         skylineFgBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.storm_skyline_fg, opts);
         assassinFgBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.storm_assassin_fg, opts);
@@ -258,7 +303,7 @@ public final class StormLightningView extends View {
         }
 
         // Layer 4: Far-distant & mid-ground misty atmospheric rain (behind Assassin, over city)
-        drawRainLayers(canvas, w, h, 0, 1);
+        drawBackgroundRain(canvas, w, h);
 
         // Layer 5: Hooded Assassin + stone parapet foreground cutout (IN FRONT OF city rain!)
         if (assassinFgBitmap != null) {
@@ -266,7 +311,7 @@ public final class StormLightningView extends View {
         }
 
         // Layer 6: Sparse, soft, low-contrast foreground rain (in front of Assassin)
-        drawRainLayers(canvas, w, h, 2, 2);
+        drawForegroundRain(canvas, w, h);
     }
 
     private void updateCoverMatrices(int w, int h) {
@@ -293,16 +338,16 @@ public final class StormLightningView extends View {
 
     private void drawCloudFlashes(Canvas canvas, int w, int h,
                                   List<StormLightningEngine.FlashEvent> events, long now) {
-        if (cloudBitmapShader == null) return;
-        for (int i = 0; i < events.size(); i++) {
-            StormLightningEngine.FlashEvent event = events.get(i);
+        if (cloudComposeShader == null) return;
+        for (int e = 0; e < events.size(); e++) {
+            StormLightningEngine.FlashEvent event = events.get(e);
             List<StormLightningEngine.CloudFlash> patches = event.patches;
             for (int p = 0; p < patches.size(); p++) {
                 StormLightningEngine.CloudFlash patch = patches.get(p);
                 float glow = patch.glowAt(event, now);
                 if (glow <= 0.01f) continue;
-                drawCloudGlowPool(
-                        canvas,
+
+                drawCloudGlowPool(canvas,
                         patch.centerX * w,
                         patch.centerY * h,
                         patch.radiusX * w,
@@ -314,41 +359,49 @@ public final class StormLightningView extends View {
 
     private void drawCloudGlowPool(Canvas canvas, float cx, float cy,
                                    float rx, float ry, int alpha) {
-        if (alpha <= 0 || rx <= 1f || ry <= 1f) return;
-        RadialGradient radial = new RadialGradient(
-                0f, 0f, 1f, CLOUD_FALLOFF_COLORS, CLOUD_FALLOFF_STOPS, Shader.TileMode.CLAMP);
+        if (alpha <= 0 || rx <= 1f || ry <= 1f || cloudComposeShader == null) return;
         radialMatrix.reset();
         radialMatrix.postScale(rx, ry);
         radialMatrix.postTranslate(cx, cy);
-        radial.setLocalMatrix(radialMatrix);
+        cloudFalloffRadial.setLocalMatrix(radialMatrix);
 
-        cloudGlowPaint.setShader(new ComposeShader(cloudBitmapShader, radial, PorterDuff.Mode.DST_IN));
         cloudGlowPaint.setAlpha(alpha);
         canvas.drawRect(cx - rx, cy - ry, cx + rx, cy + ry, cloudGlowPaint);
     }
 
-    private void drawRainLayers(Canvas canvas, int w, int h, int minLayer, int maxLayer) {
+    private void drawBackgroundRain(Canvas canvas, int w, int h) {
         StormLightningEngine.RainDrop[] drops = engine.rainDrops();
-        for (int i = 0; i < drops.length; i++) {
-            StormLightningEngine.RainDrop d = drops[i];
-            if (d.layer < minLayer || d.layer > maxLayer) continue;
+        int farEnd = StormLightningEngine.RAIN_FAR_COUNT;
+        int midEnd = farEnd + StormLightningEngine.RAIN_MID_COUNT;
+        drawRainBatch(canvas, drops, 0, farEnd, rainLinesFar, RAIN_COLOR_FAR, 0.50f, w, h);
+        drawRainBatch(canvas, drops, farEnd, midEnd, rainLinesMid, RAIN_COLOR_MID, 0.72f, w, h);
+    }
 
+    private void drawForegroundRain(Canvas canvas, int w, int h) {
+        StormLightningEngine.RainDrop[] drops = engine.rainDrops();
+        int fgStart = StormLightningEngine.RAIN_FAR_COUNT + StormLightningEngine.RAIN_MID_COUNT;
+        drawRainBatch(canvas, drops, fgStart, drops.length, rainLinesFg, RAIN_COLOR_FG, 0.95f, w, h);
+    }
+
+    private void drawRainBatch(Canvas canvas, StormLightningEngine.RainDrop[] drops,
+                               int start, int end, float[] buf, int color,
+                               float widthDp, int w, int h) {
+        int idx = 0;
+        int limit = Math.min(end, drops.length);
+        for (int i = start; i < limit && idx + 3 < buf.length; i++) {
+            StormLightningEngine.RainDrop d = drops[i];
             float x0 = d.x * w;
             float y0 = d.y * h;
             float dy = d.length * h;
-            float dx = dy * StormLightningEngine.RAIN_SLANT;
-            int a = Math.min(255, Math.round(d.alpha * 255f));
-
-            // Cool dark storm-grey rain (never harsh bright white scratches on glass!)
-            if (d.layer == 0) {
-                rainPaint.setColor(Color.argb(a, 150, 162, 178));
-            } else if (d.layer == 1) {
-                rainPaint.setColor(Color.argb(a, 164, 176, 192));
-            } else {
-                rainPaint.setColor(Color.argb(a, 170, 182, 198));
-            }
-            rainPaint.setStrokeWidth(Math.max(0.65f, d.widthDp * density));
-            canvas.drawLine(x0, y0, x0 + dx, y0 + dy, rainPaint);
+            buf[idx++] = x0;
+            buf[idx++] = y0;
+            buf[idx++] = x0 + dy * StormLightningEngine.RAIN_SLANT;
+            buf[idx++] = y0 + dy;
+        }
+        if (idx > 0) {
+            rainPaint.setColor(color);
+            rainPaint.setStrokeWidth(Math.max(0.65f, widthDp * density));
+            canvas.drawLines(buf, 0, idx, rainPaint);
         }
     }
 }

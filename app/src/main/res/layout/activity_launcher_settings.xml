@@ -34,6 +34,11 @@
             android:layout_marginTop="22dp" />
 
         <TextView
+            android:id="@+id/ambientGlowChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
@@ -112,10 +117,6 @@
             <TextView android:id="@+id/clock24" style="@style/SettingsColumnChoice" android:text="@string/clock_format_24" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/wallpaperChoice"
-            style="@style/SettingsRow"
-            android:layout_marginTop="28dp" />
 
         <TextView
             android:id="@+id/animationsChoice"
@@ -154,6 +155,12 @@
             android:text="@string/follow_theme_hint"
             android:textColor="#FFACB8C1"
             android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/debloatChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="28dp"
+            android:text="@string/debloat_title" />
 
         <TextView
             android:id="@+id/defaultHomeChoice"

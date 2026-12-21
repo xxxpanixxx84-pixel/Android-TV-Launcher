@@ -2,7 +2,6 @@ package com.gathin.tvhome;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
@@ -153,6 +152,7 @@ final class StormLightningEngine {
 
     private final Random rng;
     private final List<FlashEvent> activeEvents = new ArrayList<>();
+    private final List<FlashEvent> activeEventsView = Collections.unmodifiableList(activeEvents);
     private final RainDrop[] rainDrops = new RainDrop[RAIN_COUNT];
     private long lastTriggerMs = Long.MIN_VALUE;
 
@@ -208,7 +208,7 @@ final class StormLightningEngine {
     }
 
     List<FlashEvent> activeEvents() {
-        return Collections.unmodifiableList(activeEvents);
+        return activeEventsView;
     }
 
     void clearFlashes() {
@@ -231,12 +231,12 @@ final class StormLightningEngine {
         }
     }
 
-    /** Remove expired sheet-lightning events. */
+    /** Remove expired sheet-lightning events without allocating an Iterator. */
     void pruneFlashes(long nowMs) {
-        Iterator<FlashEvent> it = activeEvents.iterator();
-        while (it.hasNext()) {
-            if (it.next().isExpired(nowMs)) {
-                it.remove();
+        if (activeEvents.isEmpty()) return;
+        for (int i = activeEvents.size() - 1; i >= 0; i--) {
+            if (activeEvents.get(i).isExpired(nowMs)) {
+                activeEvents.remove(i);
             }
         }
     }

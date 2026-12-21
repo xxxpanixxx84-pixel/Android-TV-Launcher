@@ -6,7 +6,6 @@
     <string name="settings">Beállítások</string>
     <string name="choose_input">Bemenetek</string>
     <string name="connected">Csatlakoztatva</string>
-    <string name="standby">Készenlét</string>
     <string name="not_connected">Nincs eszköz</string>
     <string name="live_tv">Élő TV</string>
     <string name="no_inputs">Nem található bemenet</string>

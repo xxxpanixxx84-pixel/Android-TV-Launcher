@@ -6,7 +6,6 @@
     <string name="settings">Einstellungen</string>
     <string name="choose_input">Quellen</string>
     <string name="connected">Verbunden</string>
-    <string name="standby">Standby</string>
     <string name="not_connected">Kein Gerät</string>
     <string name="live_tv">Live TV</string>
     <string name="no_inputs">Keine Quellen gefunden</string>
@@ -132,4 +131,14 @@
     <string name="background_state">Hintergrund: %1$s</string>
     <string name="background_ninja">Ninja (Sharingan)</string>
     <string name="background_storm">Assassin\'s Creed</string>
+    <string name="ambient_glow_on">App-Farbschein: An</string>
+    <string name="ambient_glow_off">App-Farbschein: Aus</string>
+    <string name="debloat_title">Debloating (App-Assistent)</string>
+    <string name="debloat_hint">Wähle eine App, um die Android-App-Info zu öffnen und sie selbst zu deaktivieren oder wieder zu aktivieren. Geschützte System-Apps mit ausgegrautem Button benötigen weiterhin ADB.</string>
+    <string name="debloat_mode_button">Modus: %1$s (%2$d) · OK zum Wechseln</string>
+    <string name="debloat_mode_known">Bekannte Bloatware</string>
+    <string name="debloat_mode_all_system">Alle System-Apps</string>
+    <string name="debloat_status_active">Aktiv</string>
+    <string name="debloat_status_disabled">Deaktiviert</string>
+    <string name="debloat_empty">Keine passenden Apps auf diesem Gerät gefunden.</string>
 </resources>

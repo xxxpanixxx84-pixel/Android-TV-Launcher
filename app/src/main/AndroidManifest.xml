@@ -120,6 +120,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".DebloatAssistantActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
         <!-- The system input switcher (com.android.tv.action.VIEW_INPUTS), which is what the remote's Input
              button becomes through the TV's Live TV app or InputKeyService. Disabled here and switched on by
              MainActivity only while handle_view_inputs is true (config.xml or a theme), for sets whose stock
@@ -217,13 +223,6 @@
             </intent-filter>
         </service>
 
-        <!-- tools/theme.sh writes the theme through this where the shell can't reach Android/data;
-             see ThemeProvider. WRITE_SECURE_SETTINGS: the adb shell has it, ordinary apps don't. -->
-        <provider
-            android:name=".ThemeProvider"
-            android:authorities="${applicationId}.theme"
-            android:exported="true"
-            android:permission="android.permission.WRITE_SECURE_SETTINGS" />
 
         <!-- The remote's Input button (KEYCODE_TV or KEYCODE_TV_INPUT) opens the input switcher, and input_key_keycodes and
          app_keys (config.xml or a theme) bring back other remote buttons; see InputKeyService. -->

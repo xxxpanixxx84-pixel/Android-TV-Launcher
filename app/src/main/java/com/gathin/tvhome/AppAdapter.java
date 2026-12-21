@@ -17,6 +17,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
@@ -42,6 +44,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * App tiles. The first {@link MainActivity#COLUMNS} positions are the pinned dock (favourites, fixed order,
@@ -52,6 +58,40 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private static final String AMAZON_STORE = "com.amazon.venezia";
     private static final String AMAZON_STORE_ACTION = "com.amazon.venezia.ade.FIND_LAUNCH";
+    /** Background loader for PackageManager queries, labels, banners and icons (keeps Home UI thread jank-free). */
+    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger reloadGeneration = new AtomicInteger();
+
+    interface TileInputLoader {
+        TileInput load();
+    }
+
+    static final class TileInput {
+        final List<Cards.Card> allCards;
+        final List<Cards.Card> shownCards;
+        final List<ResolveInfo> leanback;
+
+        TileInput(List<Cards.Card> allCards, List<Cards.Card> shownCards, List<ResolveInfo> leanback) {
+            this.allCards = allCards;
+            this.shownCards = shownCards;
+            this.leanback = leanback;
+        }
+    }
+
+    private static final class LoadedTiles {
+        final List<Entry> entries;
+        final Set<String> leanbackPackages;
+        final int docked;
+        final int emptySlots;
+
+        LoadedTiles(List<Entry> entries, Set<String> leanbackPackages, int docked, int emptySlots) {
+            this.entries = entries;
+            this.leanbackPackages = leanbackPackages;
+            this.docked = docked;
+            this.emptySlots = emptySlots;
+        }
+    }
 
     interface TileListener {
         void onTileFocused(int position, View card);
@@ -259,10 +299,48 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     /**
-     * Rebuilds the tiles. A shown module card stands in for every tile of its package (same component,
+     * Rebuilds the tiles off the UI thread (PackageManager queries, labels, banners, icons),
+     * posting the finished list to the main thread only if no newer reload or clear() has started.
+     */
+    void reloadAsync(TileInputLoader inputLoader, Consumer<List<Cards.Card>> onApplied) {
+        final int gen = reloadGeneration.incrementAndGet();
+        final Map<String, Integer> ranksSnapshot = new HashMap<>(savedRanks);
+        final int dockedSnapshot = savedDocked;
+        final boolean reorderingSnapshot = reordering;
+        LOADER.execute(() -> {
+            TileInput input = inputLoader.load();
+            LoadedTiles loaded = buildTiles(input.shownCards, input.leanback,
+                    ranksSnapshot, dockedSnapshot, reorderingSnapshot);
+            mainHandler.post(() -> {
+                if (reloadGeneration.get() != gen) return;
+                applyLoadedTiles(loaded);
+                if (onApplied != null) onApplied.accept(input.allCards);
+            });
+        });
+    }
+
+    /**
+     * Rebuilds the tiles synchronously. A shown module card stands in for every tile of its package (same component,
      * so focus follows it); hidden_apps wins over a card, and a card's package in dock_apps takes that slot.
      */
     void reload(List<Cards.Card> cards, List<ResolveInfo> leanback) {
+        reloadGeneration.incrementAndGet();
+        LoadedTiles loaded = buildTiles(cards, leanback, new HashMap<>(savedRanks), savedDocked, reordering);
+        applyLoadedTiles(loaded);
+    }
+
+    private void applyLoadedTiles(LoadedTiles loaded) {
+        leanbackPackages = loaded.leanbackPackages;
+        docked = loaded.docked;
+        emptySlots = loaded.emptySlots;
+        items.clear();
+        items.addAll(loaded.entries);
+        notifyDataSetChanged();
+    }
+
+    private LoadedTiles buildTiles(List<Cards.Card> cards, List<ResolveInfo> leanback,
+                                   Map<String, Integer> ranksSnapshot, int dockedSnapshot,
+                                   boolean reorderingSnapshot) {
         PackageManager pm = ctx.getPackageManager();
         // The LEANBACK query is shared with the module-card check (MainActivity); copy it before adding
         // library apps so the caller's list stays as it was.
@@ -271,7 +349,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (store != null) found.add(store);
         Set<String> tvPackages = new HashSet<>();
         for (ResolveInfo ri : found) if (ri.activityInfo != null) tvPackages.add(ri.activityInfo.packageName);
-        leanbackPackages = tvPackages;
         // Copy before merging: LibraryApps.load() may return an immutable empty set (#419).
         Set<String> added = new HashSet<>(LibraryApps.load(ctx));
         added.addAll(libraryPreload);
@@ -320,7 +397,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         Collections.sort(fresh, (a, b) -> {
             // The owner's own order first; tiles it does not know (new installs) follow by the rule below.
-            int saved = Order.compare(savedRanks, a.component.flattenToShortString(), b.component.flattenToShortString());
+            int saved = Order.compare(ranksSnapshot, a.component.flattenToShortString(), b.component.flattenToShortString());
             if (saved != 0) return saved;
             int fa = favourites.indexOf(a.pkg), fb = favourites.indexOf(b.pkg);
             if (fa >= 0 || fb >= 0) {
@@ -344,20 +421,18 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         fresh.add(new Entry(Entry.ADD, ctx.getString(R.string.add_app_tile),
                 new ComponentName(ctx, MainActivity.class.getName() + ".AddTile"), null,
                 ctx.getDrawable(R.drawable.ic_add_tile), null, 0));
-        docked = 0;
-        while (docked < fresh.size() && isDocked(fresh.get(docked))) docked++;
+        int newDocked = 0;
+        while (newDocked < fresh.size() && isDocked(fresh.get(newDocked), ranksSnapshot, dockedSnapshot)) newDocked++;
         // The trailing "+" tile (and the optional Default-home tile) are no grid apps: leave them out of the count,
         // so the empty dock slots come out exactly as without them.
         int counted = fresh.size();
         while (counted > 0 && pinnedLast(fresh.get(counted - 1).kind)) counted--;
-        emptySlots = dockRow && !reordering ? DockSlots.empty(docked, dockSize, counted, fillDock) : 0;
-        for (int i = 0; i < emptySlots; i++) {
-            fresh.add(docked + i, new Entry(Entry.EMPTY, "", new ComponentName(ctx, "empty-dock-slot-" + i),
+        int newEmptySlots = dockRow && !reorderingSnapshot ? DockSlots.empty(newDocked, dockSize, counted, fillDock) : 0;
+        for (int i = 0; i < newEmptySlots; i++) {
+            fresh.add(newDocked + i, new Entry(Entry.EMPTY, "", new ComponentName(ctx, "empty-dock-slot-" + i),
                     null, null, null, 0));
         }
-        items.clear();
-        items.addAll(fresh);
-        notifyDataSetChanged();
+        return new LoadedTiles(fresh, tvPackages, newDocked, newEmptySlots);
     }
 
     /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */
@@ -406,6 +481,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /** Lets go of every tile and its artwork (Home is in the background and memory is short). */
     void clear() {
+        reloadGeneration.incrementAndGet();
         items.clear();
         notifyDataSetChanged();
     }
@@ -617,10 +693,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * A tile in the dock: one of the first savedDocked tiles of the saved order when one was recorded, so an app
      * the owner moved into the dock stays there (#499); else a dock_apps entry.
      */
-    private boolean isDocked(Entry e) {
-        if (savedDocked < 0) return favourites.contains(e.pkg);
-        Integer rank = savedRanks.get(e.component.flattenToShortString());
-        return rank != null && rank < savedDocked;
+    private boolean isDocked(Entry e, Map<String, Integer> ranks, int dockedCount) {
+        if (dockedCount < 0) return favourites.contains(e.pkg);
+        Integer rank = ranks.get(e.component.flattenToShortString());
+        return rank != null && rank < dockedCount;
     }
 
     /** Reorder mode on or off; takes effect at the next reload() (empty dock slots are left out while on). */
@@ -708,12 +784,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return position >= 0 && position < items.size() ? items.get(position).pkg : null;
     }
 
-    /** The tile's artwork, its banner or else its icon, for the cinematic shelf's backdrop (HeroArt). */
-    Drawable artworkAt(int position) {
-        if (position < 0 || position >= items.size()) return null;
-        Entry e = items.get(position);
-        return e.banner != null ? e.banner : e.icon;
-    }
 
     float focusScale() {
         return !animations ? 1f : advancedEffects ? 1.12f : 1.10f;

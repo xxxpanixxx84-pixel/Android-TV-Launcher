@@ -13,8 +13,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('dev.nextechquantum.ninjatvhome')
         minSdk 26
         targetSdk 34
-        versionCode 23
-        versionName '3.7.7-ninja'
+        versionCode 29
+        versionName '3.8.0-ninja'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),
@@ -26,8 +26,8 @@ android {
         ]
     }
 
-    // Persistent release key (Ninja TV Home merge): keystore.properties in the project root (never committed to git), so later builds update in place.
-    def ksFile = rootProject.file('keystore.properties')
+    // Persistent release key (Ninja TV Home merge): /workspace/android-tv-launcher/keystore, so later builds update in place.
+    def ksFile = new File('/workspace/android-tv-launcher/keystore/keystore.properties')
     def ks = new Properties()
     if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
     signingConfigs {

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF0F1419"
+    android:orientation="vertical"
+    android:paddingStart="72dp"
+    android:paddingTop="40dp"
+    android:paddingEnd="72dp"
+    android:paddingBottom="36dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/debloat_title"
+        android:textColor="#FFFFFFFF"
+        android:textSize="30sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/debloat_hint"
+        android:textColor="#FFACB8C1"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/debloatModeToggle"
+        style="@style/SettingsRow"
+        android:layout_marginTop="16dp" />
+
+    <TextView
+        android:id="@+id/debloatEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:text="@string/debloat_empty"
+        android:textColor="#FFACB8C1"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/debloatList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="14dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp" />
+</LinearLayout>

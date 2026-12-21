@@ -139,4 +139,20 @@ public class StormLightningEngineTest {
             assertTrue("y stays finite and bounded", d.y > -0.5f && d.y < 1.5f);
         }
     }
+
+    @Test
+    public void activeEventsReturnsCachedUnmodifiableViewAndPrunesCleanly() {
+        StormLightningEngine engine = new StormLightningEngine(new java.util.Random(42L));
+        // Pruning when empty must be a safe no-op
+        engine.pruneFlashes(1000L);
+        java.util.List<StormLightningEngine.FlashEvent> view1 = engine.activeEvents();
+        java.util.List<StormLightningEngine.FlashEvent> view2 = engine.activeEvents();
+        assertTrue("cached unmodifiable view avoids per-frame wrapper allocation", view1 == view2);
+        assertTrue(view1.isEmpty());
+
+        assertTrue(engine.triggerFlash(1000L));
+        assertEquals(1, view1.size());
+        engine.pruneFlashes(5000L);
+        assertTrue(view1.isEmpty());
+    }
 }
