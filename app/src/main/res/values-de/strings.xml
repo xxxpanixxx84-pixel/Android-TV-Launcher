@@ -54,6 +54,7 @@
     <string name="card_state_new_key">Neuer Schlüssel</string>
     <string name="card_state_new_label">Neuer Name</string>
     <string name="launcher_settings">Launcher-Einstellungen</string>
+    <string name="tv_settings_pill">TV-Einstellungen</string>
     <string name="native_settings">Herstellereinstellungen</string>
     <string name="columns_label">Apps pro Zeile</string>
     <string name="rows_below_dock_label">Zeilen unter dem Dock</string>

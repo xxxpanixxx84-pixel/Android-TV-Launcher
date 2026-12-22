@@ -8,7 +8,7 @@ import android.content.SharedPreferences;
  */
 enum LauncherBackground {
     NINJA("ninja", R.string.background_ninja),
-    STORM("storm", R.string.background_storm);
+    STORM("storm_heavy", R.string.background_storm);
 
     static final String PREFS_KEY = "launcher_background";
 
@@ -28,8 +28,15 @@ enum LauncherBackground {
         return labelRes;
     }
 
+    boolean isStorm() {
+        return this == STORM;
+    }
+
     static LauncherBackground fromId(String id) {
         if (id != null) {
+            if ("storm".equals(id) || "storm_heavy".equals(id)) {
+                return STORM;
+            }
             for (LauncherBackground bg : values()) {
                 if (bg.id.equals(id)) return bg;
             }

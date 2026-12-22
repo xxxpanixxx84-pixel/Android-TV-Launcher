@@ -12,12 +12,19 @@ import static org.junit.Assert.assertTrue;
 public final class LauncherBackgroundTest {
 
     @Test
-    public void fromIdResolvesKnownAndFallsBackToNinja() {
+    public void fromIdResolvesKnownMigratesLegacyStormAndFallsBackToNinja() {
         assertEquals(LauncherBackground.NINJA, LauncherBackground.fromId("ninja"));
         assertEquals(LauncherBackground.STORM, LauncherBackground.fromId("storm"));
+        assertEquals(LauncherBackground.STORM, LauncherBackground.fromId("storm_heavy"));
         assertEquals(LauncherBackground.NINJA, LauncherBackground.fromId(null));
         assertEquals(LauncherBackground.NINJA, LauncherBackground.fromId(""));
         assertEquals(LauncherBackground.NINJA, LauncherBackground.fromId("unknown_theme"));
+    }
+
+    @Test
+    public void isStormClassifiesAllBackgrounds() {
+        assertFalse(LauncherBackground.NINJA.isStorm());
+        assertTrue(LauncherBackground.STORM.isStorm());
     }
 
     @Test
@@ -28,6 +35,6 @@ public final class LauncherBackgroundTest {
             assertTrue("unique id: " + bg.id(), ids.add(bg.id()));
             assertEquals(bg, LauncherBackground.fromId(bg.id()));
         }
-        assertTrue(ids.size() >= 2);
+        assertEquals(2, ids.size());
     }
 }

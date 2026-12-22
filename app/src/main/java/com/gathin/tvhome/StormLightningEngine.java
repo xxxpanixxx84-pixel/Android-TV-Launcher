@@ -6,15 +6,13 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Pure-JVM simulation engine for the Assassin's Creed storm wallpaper (v3.7.7 "Wetterleuchten"):
+ * Pure-JVM simulation engine for the 4K Assassin's Creed heavy-storm wallpaper:
  * - Pure red sheet lightning ABOVE/BEHIND the cloud deck: no visible lightning bolt lines at all.
  *   Each remote input lights up 1-2 localized cloud patches (CloudFlash) in fiery crimson, using the
  *   real cloud structure of storm_clouds_red_glow.webp, drawn behind storm_skyline_fg.webp.
  * - Zero red glow at rest; summoned only on remote control input.
- * - 3D-layered continuous slanted rain:
- *     Layer 0 (180 drops): Far distant misty rain behind Assassin over sky & distant city
- *     Layer 1 ( 80 drops): Mid-ground atmospheric city rain behind Assassin
- *     Layer 2 ( 24 drops): Sparse, soft, low-contrast foreground rain in front of Assassin
+ * - 1,040 dense thunderstorm drops (560 far + 440 mid + 40 fg), 14 drifting diagonal far rain
+ *   curtains, and 118 animated suit/ground rain splashes (54 suit + 64 ground).
  */
 final class StormLightningEngine {
     static final int MAX_ACTIVE_EVENTS = 3;
@@ -37,11 +35,19 @@ final class StormLightningEngine {
     static final float SECONDARY_MAX_STRENGTH = 0.86f;
     static final long SECONDARY_MAX_DELAY_MS = 120L;
 
-    static final int RAIN_FAR_COUNT = 180;
-    static final int RAIN_MID_COUNT = 80;
-    static final int RAIN_FG_COUNT = 24;
+    // 4K Heavy Storm rain & splash constants.
+    static final int RAIN_FAR_COUNT = 560;
+    static final int RAIN_MID_COUNT = 440;
+    static final int RAIN_FG_COUNT = 40;
     static final int RAIN_COUNT = RAIN_FAR_COUNT + RAIN_MID_COUNT + RAIN_FG_COUNT;
-    static final float RAIN_SLANT = 0.20f; // ~11.3 deg subtle wind slant
+    static final float SLANT_FAR = 0.18f;
+    static final float SLANT_MID = 0.23f;
+    static final float SLANT_FG = 0.26f;
+
+    static final int CURTAIN_COUNT = 14;
+    static final int SUIT_SPLASH_COUNT = 54;
+    static final int GROUND_SPLASH_COUNT = 64;
+    static final int SPLASH_COUNT = SUIT_SPLASH_COUNT + GROUND_SPLASH_COUNT;
 
     /** One localized red cloud illumination patch ("Wetterleuchten über den Wolken"). */
     static final class CloudFlash {
@@ -71,31 +77,31 @@ final class StormLightningEngine {
             if (doubleFlicker) {
                 if (t < 0.06f) {
                     float u = t / 0.06f;
-                    return 0.55f + 0.45f * u;          // soft-sharp surge up
+                    return 0.55f + 0.45f * u;
                 }
                 if (t < 0.15f) {
                     float u = (t - 0.06f) / 0.09f;
-                    return 1.0f - 0.52f * u;           // quick dip
+                    return 1.0f - 0.52f * u;
                 }
                 if (t < 0.26f) {
                     float u = (t - 0.15f) / 0.11f;
-                    return 0.48f + 0.50f * (float) Math.sin(u * Math.PI); // bright re-pulse
+                    return 0.48f + 0.50f * (float) Math.sin(u * Math.PI);
                 }
                 if (t < 0.36f) {
                     float u = (t - 0.26f) / 0.10f;
-                    return 0.48f + 0.38f * (float) Math.sin(u * Math.PI); // second flicker
+                    return 0.48f + 0.38f * (float) Math.sin(u * Math.PI);
                 }
                 float u = (t - 0.36f) / 0.64f;
                 float remain = 1f - u;
-                return 0.50f * remain * remain;        // lingering deep-crimson afterglow
+                return 0.50f * remain * remain;
             }
             if (t < 0.12f) {
                 float u = t / 0.12f;
-                return 0.35f + 0.60f * (float) Math.sin(u * Math.PI * 0.5); // soft rolling swell
+                return 0.35f + 0.60f * (float) Math.sin(u * Math.PI * 0.5);
             }
             if (t < 0.34f) {
                 float u = (t - 0.12f) / 0.22f;
-                return 0.95f - 0.25f * u;              // slow rolling decay
+                return 0.95f - 0.25f * u;
             }
             float u = (t - 0.34f) / 0.66f;
             float remain = 1f - u;
@@ -134,19 +140,56 @@ final class StormLightningEngine {
         float y;
         final float length;
         final float speedY;
-        final float alpha;
-        final float widthDp;
-        final int layer; // 0 = far distant mist, 1 = mid city (behind Assassin), 2 = sparse foreground
+        final int layer; // 0 = far distant mist, 1 = mid city (behind Assassin), 2 = foreground
 
-        RainDrop(float x, float y, float length, float speedY,
-                 float alpha, float widthDp, int layer) {
+        RainDrop(float x, float y, float length, float speedY, int layer) {
             this.x = x;
             this.y = y;
             this.length = length;
             this.speedY = speedY;
-            this.alpha = alpha;
-            this.widthDp = widthDp;
             this.layer = layer;
+        }
+    }
+
+    /** Soft diagonal thunderstorm rain curtain drifting behind the skyline. */
+    static final class RainCurtain {
+        float x;
+        final float width;
+        final float speedX;
+        final int alpha;
+
+        RainCurtain(float x, float width, float speedX, int alpha) {
+            this.x = x;
+            this.width = width;
+            this.speedX = speedX;
+            this.alpha = alpha;
+        }
+    }
+
+    /** Reusable rain-impact splash/beading particle on the suit or stone rooftop/parapet. */
+    static final class RainSplash {
+        final boolean ground;
+        float x;
+        float y;
+        float age;
+        float duration;
+        float scale;
+        int rayCount;
+        float dx1;
+        float dy1;
+        float dx2;
+        float dy2;
+        float dx3;
+        float dy3;
+        float beadDx;
+        float beadDy;
+
+        RainSplash(boolean ground) {
+            this.ground = ground;
+        }
+
+        float phase() {
+            return duration > 0f ? Math.min(1f, Math.max(0f, age / duration)) : 0f;
         }
     }
 
@@ -154,6 +197,8 @@ final class StormLightningEngine {
     private final List<FlashEvent> activeEvents = new ArrayList<>();
     private final List<FlashEvent> activeEventsView = Collections.unmodifiableList(activeEvents);
     private final RainDrop[] rainDrops = new RainDrop[RAIN_COUNT];
+    private final RainCurtain[] rainCurtains = new RainCurtain[CURTAIN_COUNT];
+    private final RainSplash[] splashes = new RainSplash[SPLASH_COUNT];
     private long lastTriggerMs = Long.MIN_VALUE;
 
     StormLightningEngine() {
@@ -162,49 +207,108 @@ final class StormLightningEngine {
 
     StormLightningEngine(Random rng) {
         this.rng = rng;
-        initRain();
+        initStormParticles();
     }
 
-    private void initRain() {
+    private void initStormParticles() {
         for (int i = 0; i < RAIN_COUNT; i++) {
             final int layer;
             final float length;
             final float speedY;
-            final float alpha;
-            final float widthDp;
             if (i < RAIN_FAR_COUNT) {
                 layer = 0;
-                length = range(0.016f, 0.028f);
-                speedY = range(0.36f, 0.52f);
-                alpha = range(0.05f, 0.11f);
-                widthDp = 0.50f;
+                length = range(0.015f, 0.034f);
+                speedY = range(0.58f, 0.85f);
             } else if (i < RAIN_FAR_COUNT + RAIN_MID_COUNT) {
                 layer = 1;
-                length = range(0.028f, 0.044f);
-                speedY = range(0.62f, 0.88f);
-                alpha = range(0.08f, 0.15f);
-                widthDp = 0.72f;
+                length = range(0.034f, 0.068f);
+                speedY = range(1.05f, 1.50f);
             } else {
                 layer = 2;
-                length = range(0.048f, 0.074f);
-                speedY = range(1.02f, 1.35f);
-                alpha = range(0.06f, 0.12f);
-                widthDp = 0.95f;
+                length = range(0.052f, 0.090f);
+                speedY = range(1.55f, 2.05f);
             }
             rainDrops[i] = new RainDrop(
-                    range(-0.12f, 1.05f),
-                    range(-0.10f, 1.05f),
+                    range(-0.16f, 1.08f),
+                    range(-0.12f, 1.06f),
                     length,
                     speedY,
-                    alpha,
-                    widthDp,
                     layer
             );
         }
+
+        for (int i = 0; i < CURTAIN_COUNT; i++) {
+            rainCurtains[i] = new RainCurtain(
+                    range(-0.15f, 1.05f),
+                    range(0.05f, 0.14f),
+                    range(0.018f, 0.042f),
+                    10 + rng.nextInt(11)
+            );
+        }
+
+        for (int i = 0; i < SPLASH_COUNT; i++) {
+            boolean isGround = i >= SUIT_SPLASH_COUNT;
+            RainSplash s = new RainSplash(isGround);
+            respawnSplash(s);
+            // Stagger initial phases so impacts do not pulse in lockstep.
+            s.age = rng.nextFloat() * s.duration;
+            splashes[i] = s;
+        }
+    }
+
+    private void respawnSplash(RainSplash s) {
+        float[] table = s.ground ? StormSplashAnchors.GROUND : StormSplashAnchors.SUIT;
+        int count = s.ground ? StormSplashAnchors.GROUND_COUNT : StormSplashAnchors.SUIT_COUNT;
+        int baseIdx = rng.nextInt(count) * StormSplashAnchors.STRIDE;
+        s.x = table[baseIdx] + range(-0.0014f, 0.0014f);
+        s.y = table[baseIdx + 1] + range(-0.0011f, 0.0011f);
+        float nx = table[baseIdx + 2];
+        float ny = table[baseIdx + 3];
+
+        s.age = 0f;
+        s.duration = range(0.18f, 0.32f);
+        s.scale = s.ground ? range(0.85f, 1.30f) : range(0.70f, 1.12f);
+
+        float baseAngle = (float) Math.atan2(ny, nx) + 0.14f; // slight wind push to the right
+        float spread = s.ground ? 0.68f : 0.56f;
+        s.rayCount = (s.ground && rng.nextFloat() < 0.65f) ? 3 : 2;
+        if (s.rayCount == 2) {
+            float a1 = baseAngle - spread * range(0.72f, 1.22f);
+            float a2 = baseAngle + spread * range(0.72f, 1.22f);
+            s.dx1 = (float) Math.cos(a1);
+            s.dy1 = (float) Math.sin(a1);
+            s.dx2 = (float) Math.cos(a2);
+            s.dy2 = (float) Math.sin(a2);
+            s.dx3 = 0f;
+            s.dy3 = 0f;
+        } else {
+            float a1 = baseAngle - spread * range(0.75f, 1.20f);
+            float a2 = baseAngle + range(-0.18f, 0.18f);
+            float a3 = baseAngle + spread * range(0.75f, 1.20f);
+            s.dx1 = (float) Math.cos(a1);
+            s.dy1 = (float) Math.sin(a1);
+            s.dx2 = (float) Math.cos(a2);
+            s.dy2 = (float) Math.sin(a2);
+            s.dx3 = (float) Math.cos(a3);
+            s.dy3 = (float) Math.sin(a3);
+        }
+
+        float beadAngle = baseAngle + range(-0.92f, 1.02f);
+        float beadMult = s.ground ? range(1.1f, 1.65f) : range(0.95f, 1.45f);
+        s.beadDx = (float) Math.cos(beadAngle) * beadMult;
+        s.beadDy = (float) Math.sin(beadAngle) * beadMult;
     }
 
     RainDrop[] rainDrops() {
         return rainDrops;
+    }
+
+    RainCurtain[] rainCurtains() {
+        return rainCurtains;
+    }
+
+    RainSplash[] splashes() {
+        return splashes;
     }
 
     List<FlashEvent> activeEvents() {
@@ -215,18 +319,37 @@ final class StormLightningEngine {
         activeEvents.clear();
     }
 
-    /** Advance continuous slanted rain by dt seconds (clamped to prevent jumps after resume). */
+    /** Advance continuous heavy slanted rain, drifting curtains, and suit/ground splashes by dt seconds. */
     void advanceRain(float dtSec) {
         if (dtSec <= 0f) return;
         float clampedDt = Math.min(dtSec, 0.08f);
+
         for (int i = 0; i < rainDrops.length; i++) {
             RainDrop d = rainDrops[i];
             float dy = d.speedY * clampedDt;
+            float slant = d.layer == 0 ? SLANT_FAR
+                    : (d.layer == 1 ? SLANT_MID : SLANT_FG);
             d.y += dy;
-            d.x += dy * RAIN_SLANT;
-            if (d.y > 1.08f || d.x > 1.15f) {
+            d.x += dy * slant;
+            if (d.y > 1.08f || d.x > 1.18f) {
                 d.y = -d.length - rng.nextFloat() * 0.16f;
-                d.x = range(-0.18f, 1.02f);
+                d.x = range(-0.22f, 1.04f);
+            }
+        }
+
+        for (int i = 0; i < rainCurtains.length; i++) {
+            RainCurtain c = rainCurtains[i];
+            c.x += c.speedX * clampedDt;
+            if (c.x > 1.18f) {
+                c.x = -c.width - range(0.05f, 0.25f);
+            }
+        }
+
+        for (int i = 0; i < splashes.length; i++) {
+            RainSplash s = splashes[i];
+            s.age += clampedDt;
+            if (s.age >= s.duration) {
+                respawnSplash(s);
             }
         }
     }
@@ -270,7 +393,6 @@ final class StormLightningEngine {
 
         if (rng.nextBoolean()) {
             float rx2 = range(PATCH_MIN_RADIUS, PATCH_MAX_RADIUS * 0.85f);
-            // Place the second patch clearly apart from the first one.
             float x2 = x1;
             for (int attempt = 0; attempt < 8 && Math.abs(x2 - x1) < 0.18f; attempt++) {
                 x2 = range(PATCH_MIN_X, PATCH_MAX_X);

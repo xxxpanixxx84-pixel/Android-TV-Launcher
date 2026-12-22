@@ -154,7 +154,7 @@ public final class EyeTrackerView extends View {
     }
 
     void trackTopPosition(int position) {
-        track(0.35f + Math.max(0, Math.min(2, position)) * 0.32f, -0.8f);
+        track(0.35f + Math.max(0, Math.min(3, position)) * 0.21f, -0.8f);
     }
 
     private void track(float x, float y) {

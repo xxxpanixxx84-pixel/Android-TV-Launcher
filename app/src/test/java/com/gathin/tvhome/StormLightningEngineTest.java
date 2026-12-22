@@ -118,31 +118,8 @@ public class StormLightningEngineTest {
     }
 
     @Test
-    public void rainHasThreeFineDepthLayersAndWrapsContinuously() {
-        StormLightningEngine engine = new StormLightningEngine(new Random(55L));
-        StormLightningEngine.RainDrop[] drops = engine.rainDrops();
-        assertEquals(StormLightningEngine.RAIN_COUNT, drops.length);
-
-        int[] layerCounts = new int[3];
-        for (StormLightningEngine.RainDrop d : drops) {
-            assertTrue("valid layer index", d.layer >= 0 && d.layer <= 2);
-            assertTrue("fine stroke width <= 1dp", d.widthDp <= 1.0f);
-            assertTrue("subtle atmospheric alpha <= 0.16", d.alpha <= 0.16f);
-            layerCounts[d.layer]++;
-        }
-        assertEquals(StormLightningEngine.RAIN_FAR_COUNT, layerCounts[0]);
-        assertEquals(StormLightningEngine.RAIN_MID_COUNT, layerCounts[1]);
-        assertEquals(StormLightningEngine.RAIN_FG_COUNT, layerCounts[2]);
-
-        for (int i = 0; i < 600; i++) engine.advanceRain(0.03f);
-        for (StormLightningEngine.RainDrop d : drops) {
-            assertTrue("y stays finite and bounded", d.y > -0.5f && d.y < 1.5f);
-        }
-    }
-
-    @Test
     public void activeEventsReturnsCachedUnmodifiableViewAndPrunesCleanly() {
-        StormLightningEngine engine = new StormLightningEngine(new java.util.Random(42L));
+        StormLightningEngine engine = new StormLightningEngine(new Random(42L));
         // Pruning when empty must be a safe no-op
         engine.pruneFlashes(1000L);
         java.util.List<StormLightningEngine.FlashEvent> view1 = engine.activeEvents();
@@ -154,5 +131,55 @@ public class StormLightningEngineTest {
         assertEquals(1, view1.size());
         engine.pruneFlashes(5000L);
         assertTrue(view1.isEmpty());
+    }
+
+    @Test
+    public void stormRainCurtainsAndSplashesStayBoundedAndCycleCleanly() {
+        StormLightningEngine engine = new StormLightningEngine(new Random(123L));
+
+        StormLightningEngine.RainDrop[] drops = engine.rainDrops();
+        assertEquals(StormLightningEngine.RAIN_COUNT, drops.length);
+        int[] layers = new int[3];
+        for (StormLightningEngine.RainDrop d : drops) {
+            assertTrue(d.layer >= 0 && d.layer <= 2);
+            layers[d.layer]++;
+        }
+        assertEquals(StormLightningEngine.RAIN_FAR_COUNT, layers[0]);
+        assertEquals(StormLightningEngine.RAIN_MID_COUNT, layers[1]);
+        assertEquals(StormLightningEngine.RAIN_FG_COUNT, layers[2]);
+
+        StormLightningEngine.RainCurtain[] curtains = engine.rainCurtains();
+        assertEquals(StormLightningEngine.CURTAIN_COUNT, curtains.length);
+
+        StormLightningEngine.RainSplash[] splashes = engine.splashes();
+        assertEquals(StormLightningEngine.SPLASH_COUNT, splashes.length);
+        int suitCount = 0;
+        int groundCount = 0;
+        for (StormLightningEngine.RainSplash s : splashes) {
+            if (s.ground) groundCount++; else suitCount++;
+            assertTrue(s.rayCount == 2 || s.rayCount == 3);
+            assertTrue(s.x >= 0f && s.x <= 1f);
+            assertTrue(s.y >= 0f && s.y <= 1f);
+        }
+        assertEquals(StormLightningEngine.SUIT_SPLASH_COUNT, suitCount);
+        assertEquals(StormLightningEngine.GROUND_SPLASH_COUNT, groundCount);
+
+        // Advance through many frames so drops, curtains, and splashes wrap/respawn repeatedly
+        for (int i = 0; i < 400; i++) {
+            engine.advanceRain(0.028f);
+        }
+        for (StormLightningEngine.RainDrop d : drops) {
+            assertTrue("drop y bounded", d.y > -0.5f && d.y < 1.5f);
+            assertTrue("drop x bounded", d.x > -0.5f && d.x < 1.5f);
+        }
+        for (StormLightningEngine.RainCurtain c : curtains) {
+            assertTrue("curtain x bounded", c.x > -0.6f && c.x < 1.3f);
+        }
+        for (StormLightningEngine.RainSplash s : splashes) {
+            float p = s.phase();
+            assertTrue("splash phase in [0..1]", p >= 0f && p <= 1f);
+            assertTrue("splash x in [0..1]", s.x >= -0.02f && s.x <= 1.02f);
+            assertTrue("splash y in [0..1]", s.y >= -0.02f && s.y <= 1.02f);
+        }
     }
 }

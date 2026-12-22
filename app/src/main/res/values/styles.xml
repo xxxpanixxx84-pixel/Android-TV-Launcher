@@ -26,6 +26,20 @@
     </style>
     <style name="TopButton" parent="TopButtonBase" />
 
+    <!-- Compact frosted pill for the 4-button top bar (Inputs | Wi-Fi | Launcher Settings | TV Settings)
+         so all 4 fit cleanly on one row next to the clock/date on 960x540dp TV displays. -->
+    <style name="TopBarButton" parent="TopButtonBase">
+        <item name="android:layout_height">38dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
     <!-- Icon-only pill: a 42dp circle (pill_bg's 21dp corners) with the 22dp icon centred by even padding. Give it a
          contentDescription, since there is no text. -->
     <style name="TopButtonIcon" parent="TopButtonBase">
