@@ -34,6 +34,12 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - Neuer 4K-Hintergrund **Assassin's Creed (Starkregen)** (`3840×2160`): Starkregen, Regenvorhänge, 118 Abperl-/Spritz-Effekte
 - OOM-sicheres, auflösungsbegrenztes Dekodieren (`ARGB_8888`, auf 1080p-Geräten automatisch herunterskaliert, beim Wechsel sofort freigegeben) und keine Allokationen pro Frame
 
+### v3.8.1-ninja (versionCode 30)
+- **Werks-Launcher (Ohne PC):** Lokaler Loopback-ADB-Client (`127.0.0.1:5555`) direkt in den Launcher-Einstellungen zum Deaktivieren und Wiederaktivieren des Werks-Launchers ohne PC
+
+### v3.8.0-ninja (versionCode 29)
+- Optionaler App-Farbschein (`Ambient Glow`, standardmäßig aus), In-App-Debloating-Assistent ohne ADB, Entfernung von 24 visuellen Alt-Klassen sowie umfassende RAM- und Performance-Optimierungen
+
 ## Technische Eckdaten
 
 | | |
