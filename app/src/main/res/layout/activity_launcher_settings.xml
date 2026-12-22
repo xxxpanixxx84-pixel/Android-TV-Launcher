@@ -163,6 +163,12 @@
             android:text="@string/debloat_title" />
 
         <TextView
+            android:id="@+id/stockLauncherChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="12dp"
+            android:text="@string/stock_launcher_title" />
+
+        <TextView
             android:id="@+id/defaultHomeChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="28dp"

@@ -8,6 +8,9 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Strictly for loopback 127.0.0.1:5555 local ADB (LocalAdbClient) to disable/re-enable the stock
+         launcher without a PC. Never connects to any external host. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Needed since Android 10 to read the Wi-Fi network name for the network pill. Never requested at
          runtime: build-and-install grants it with pm grant, so lint's Android 12 "ask for COARSE with
@@ -29,6 +32,11 @@
     <queries>
         <!-- Fire TV: the Appstore advertises only a LAUNCHER activity, so it is added to the grid separately. -->
         <package android:name="com.amazon.venezia" />
+        <!-- Stock TV launchers: declared explicitly so StockLauncherActivity still sees them on Android 11+ even when disabled. -->
+        <package android:name="com.google.android.tvlauncher" />
+        <package android:name="com.google.android.apps.tv.launcherx" />
+        <package android:name="com.xiaomi.mitv.tvhome" />
+        <package android:name="com.android.tv.launcher" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
         <intent>
             <action android:name="android.settings.SETTINGS" />
@@ -123,6 +131,12 @@
 
         <activity
             android:name=".DebloatAssistantActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".StockLauncherActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape" />

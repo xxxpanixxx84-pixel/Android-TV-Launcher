@@ -178,4 +178,23 @@
     <string name="debloat_status_active">Active</string>
     <string name="debloat_status_disabled">Disabled</string>
     <string name="debloat_empty">No matching apps found on this device.</string>
+    <string name="stock_launcher_title">Stock launcher (No PC)</string>
+    <string name="stock_launcher_instructions">Requirements: Enable Developer Options and USB / Network Debugging on the TV.\nOn first run, the TV asks "Allow USB debugging?" — select "Always allow" and press OK.\nImportant: Re-enable the stock launcher here before uninstalling this app.</string>
+    <string name="stock_launcher_detected_label">Detected stock launcher</string>
+    <string name="stock_launcher_none_found">No known stock launcher detected on this device.</string>
+    <string name="stock_launcher_disable">Disable stock launcher</string>
+    <string name="stock_launcher_enable">Re-enable stock launcher</string>
+    <string name="stock_launcher_refresh">Refresh status</string>
+    <string name="stock_launcher_ready">Ready. Connects locally only (127.0.0.1:5555).</string>
+    <string name="stock_launcher_status_refreshed">Status updated.</string>
+    <string name="stock_launcher_connecting">Connecting to local ADB (127.0.0.1:5555)… If the TV shows "Allow USB debugging?", confirm with OK.</string>
+    <string name="stock_launcher_done_disabled">Stock launcher disabled. Pressing Home now stays on Ninja TV Home.</string>
+    <string name="stock_launcher_done_enabled">Stock launcher re-enabled.</string>
+    <string name="stock_launcher_err_own_disabled">Safety check failed: Ninja TV Home is not enabled. Action cancelled.</string>
+    <string name="stock_launcher_err_refused">Connection refused (127.0.0.1:5555). Enable Developer Options and USB / Network Debugging on the TV first.</string>
+    <string name="stock_launcher_err_auth_timeout">TV authorization timed out or was cancelled. Press OK on "Allow USB debugging?" and try again.</string>
+    <string name="stock_launcher_err_protocol">ADB protocol error: %1$s</string>
+    <string name="stock_launcher_err_io">Local ADB connection error: %1$s</string>
+    <string name="stock_launcher_err_crypto">Could not prepare local ADB key: %1$s</string>
+    <string name="stock_launcher_err_pm">Command did not complete cleanly: %1$s</string>
 </resources>

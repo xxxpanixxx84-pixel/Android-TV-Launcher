@@ -141,4 +141,23 @@
     <string name="debloat_status_active">Aktiv</string>
     <string name="debloat_status_disabled">Deaktiviert</string>
     <string name="debloat_empty">Keine passenden Apps auf diesem Gerät gefunden.</string>
+    <string name="stock_launcher_title">Werks-Launcher (Ohne PC)</string>
+    <string name="stock_launcher_instructions">Voraussetzung: Entwickleroptionen und USB- / Netzwerk-Debugging auf dem TV aktivieren.\nBeim ersten Klick fragt der TV „Debugging zulassen?“ — „Immer zulassen“ wählen und OK drücken.\nWichtig: Vor dem Deinstallieren dieser App den Werks-Launcher hier wieder aktivieren.</string>
+    <string name="stock_launcher_detected_label">Erkannter Werks-Launcher</string>
+    <string name="stock_launcher_none_found">Kein bekannter Werks-Launcher auf diesem Gerät erkannt.</string>
+    <string name="stock_launcher_disable">Werks-Launcher deaktivieren</string>
+    <string name="stock_launcher_enable">Werks-Launcher wieder aktivieren</string>
+    <string name="stock_launcher_refresh">Status aktualisieren</string>
+    <string name="stock_launcher_ready">Bereit. Verbindet nur lokal auf diesem TV (127.0.0.1:5555).</string>
+    <string name="stock_launcher_status_refreshed">Status aktualisiert.</string>
+    <string name="stock_launcher_connecting">Verbinde mit lokalem ADB (127.0.0.1:5555)… Falls der TV „Debugging zulassen?“ zeigt, bitte mit OK bestätigen.</string>
+    <string name="stock_launcher_done_disabled">Werks-Launcher deaktiviert. Die Home-Taste bleibt jetzt bei Ninja TV Home.</string>
+    <string name="stock_launcher_done_enabled">Werks-Launcher wieder aktiviert.</string>
+    <string name="stock_launcher_err_own_disabled">Sicherheitsprüfung fehlgeschlagen: Ninja TV Home ist nicht aktiv. Vorgang abgebrochen.</string>
+    <string name="stock_launcher_err_refused">Verbindung abgelehnt (127.0.0.1:5555). Bitte zuerst Entwickleroptionen und USB- / Netzwerk-Debugging am TV aktivieren.</string>
+    <string name="stock_launcher_err_auth_timeout">TV-Freigabe abgelaufen oder abgebrochen. Bitte bei „Debugging zulassen?“ OK drücken und erneut versuchen.</string>
+    <string name="stock_launcher_err_protocol">ADB-Protokollfehler: %1$s</string>
+    <string name="stock_launcher_err_io">Lokaler ADB-Verbindungsfehler: %1$s</string>
+    <string name="stock_launcher_err_crypto">Lokaler ADB-Schlüssel konnte nicht erstellt werden: %1$s</string>
+    <string name="stock_launcher_err_pm">Befehl nicht sauber ausgeführt: %1$s</string>
 </resources>

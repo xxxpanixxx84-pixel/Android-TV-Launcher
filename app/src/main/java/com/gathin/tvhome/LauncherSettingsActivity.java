@@ -179,6 +179,8 @@ public final class LauncherSettingsActivity extends Activity {
         });
         findViewById(R.id.debloatChoice).setOnClickListener(v ->
                 open(new Intent(this, DebloatAssistantActivity.class)));
+        findViewById(R.id.stockLauncherChoice).setOnClickListener(v ->
+                open(new Intent(this, StockLauncherActivity.class)));
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
