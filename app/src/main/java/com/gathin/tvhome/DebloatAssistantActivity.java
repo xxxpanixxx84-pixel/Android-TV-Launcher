@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -27,20 +28,31 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * In-app Debloating Assistant (Solution 2: opens Android's native App Info screen per package so the user
- * decides what to disable/enable, with zero ADB and zero network permissions).
+ * In-app Debloating Assistant with direct Localhost-ADB ({@code 127.0.0.1:5555}, no PC required)
+ * disable/re-enable support plus Android App-Info fallback.
  */
 public final class DebloatAssistantActivity extends Activity {
-    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
+    private static final int COLOR_ACTIVE = 0xFF66D19E;
+    private static final int COLOR_DISABLED = 0xFF9BA7B2;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger loadGeneration = new AtomicInteger();
+    private final LocalAdbClient.CancelHandle cancelHandle = new LocalAdbClient.CancelHandle();
+
+    private ExecutorService worker;
+    private AdbCrypto cachedCrypto; // Accessed only on worker thread.
 
     private TextView modeToggle;
+    private TextView statusView;
     private TextView emptyView;
     private RecyclerView list;
     private Adapter adapter;
+    private AlertDialog activeDialog;
+
     private boolean showAllSystemApps;
+    private boolean busy;
+    private String pendingFocusPkg;
+    private int pendingFocusPos = RecyclerView.NO_POSITION;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -52,7 +64,9 @@ public final class DebloatAssistantActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_debloat_assistant);
 
+        worker = Executors.newSingleThreadExecutor();
         modeToggle = findViewById(R.id.debloatModeToggle);
+        statusView = findViewById(R.id.debloatStatus);
         emptyView = findViewById(R.id.debloatEmpty);
         list = findViewById(R.id.debloatList);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -60,7 +74,10 @@ public final class DebloatAssistantActivity extends Activity {
         list.setAdapter(adapter);
 
         modeToggle.setOnClickListener(v -> {
+            if (busy) return;
             showAllSystemApps = !showAllSystemApps;
+            pendingFocusPkg = null;
+            pendingFocusPos = RecyclerView.NO_POSITION;
             refreshPackages();
         });
         updateModeLabel(0);
@@ -70,22 +87,43 @@ public final class DebloatAssistantActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        refreshPackages();
+        if (!busy) {
+            refreshPackages();
+        }
     }
 
     @Override
     protected void onDestroy() {
         loadGeneration.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
+        dismissActiveDialog();
+        cancelHandle.cancel();
+        if (worker != null) {
+            worker.shutdownNow();
+            worker = null;
+        }
         super.onDestroy();
     }
 
+    private void dismissActiveDialog() {
+        if (activeDialog != null) {
+            if (activeDialog.isShowing()) {
+                activeDialog.dismiss();
+            }
+            activeDialog = null;
+        }
+    }
+
     private void refreshPackages() {
+        ExecutorService exec = worker;
+        if (exec == null || exec.isShutdown()) return;
+
         final int gen = loadGeneration.incrementAndGet();
         final boolean allSystem = showAllSystemApps;
         final String ownPkg = getPackageName();
         final PackageManager pm = getPackageManager();
-        LOADER.execute(() -> {
-            List<ApplicationInfo> installed = pm.getInstalledApplications(PackageManager.GET_META_DATA);
+        exec.execute(() -> {
+            List<ApplicationInfo> installed = pm.getInstalledApplications(0);
             List<DebloatCatalog.Entry> matches = new ArrayList<>();
             for (ApplicationInfo ai : installed) {
                 boolean isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
@@ -113,13 +151,200 @@ public final class DebloatAssistantActivity extends Activity {
                 adapter.submit(matches);
                 emptyView.setVisibility(matches.isEmpty() ? View.VISIBLE : View.GONE);
                 list.setVisibility(matches.isEmpty() ? View.GONE : View.VISIBLE);
+                restorePendingFocus(matches);
             });
+        });
+    }
+
+    private void restorePendingFocus(List<DebloatCatalog.Entry> matches) {
+        String targetPkg = pendingFocusPkg;
+        int fallbackPos = pendingFocusPos;
+        pendingFocusPkg = null;
+        pendingFocusPos = RecyclerView.NO_POSITION;
+        if (targetPkg == null || matches.isEmpty()) return;
+
+        int targetPos = -1;
+        for (int i = 0; i < matches.size(); i++) {
+            if (targetPkg.equals(matches.get(i).pkg)) {
+                targetPos = i;
+                break;
+            }
+        }
+        if (targetPos < 0 && fallbackPos >= 0) {
+            targetPos = Math.min(fallbackPos, matches.size() - 1);
+        }
+        if (targetPos < 0) return;
+
+        final int focusPos = targetPos;
+        list.scrollToPosition(focusPos);
+        list.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            RecyclerView.ViewHolder vh = list.findViewHolderForAdapterPosition(focusPos);
+            if (vh != null) {
+                vh.itemView.requestFocus();
+            }
         });
     }
 
     private void updateModeLabel(int count) {
         int modeRes = showAllSystemApps ? R.string.debloat_mode_all_system : R.string.debloat_mode_known;
         modeToggle.setText(getString(R.string.debloat_mode_button, getString(modeRes), count));
+    }
+
+    private void showAppActionDialog(DebloatCatalog.Entry entry, int adapterPosition) {
+        if (busy || isFinishing() || isDestroyed()) return;
+        dismissActiveDialog();
+
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_debloat_action, null);
+        TextView pkgView = content.findViewById(R.id.debloatDialogPackage);
+        TextView stateView = content.findViewById(R.id.debloatDialogState);
+        TextView noteView = content.findViewById(R.id.debloatDialogNote);
+        TextView toggleBtn = content.findViewById(R.id.debloatDialogToggle);
+        TextView appInfoBtn = content.findViewById(R.id.debloatDialogAppInfo);
+        TextView cancelBtn = content.findViewById(R.id.debloatDialogCancel);
+
+        pkgView.setText(entry.pkg);
+        String stateText = getString(entry.disabled ? R.string.debloat_status_disabled : R.string.debloat_status_active);
+        stateView.setText(getString(R.string.debloat_dialog_state, stateText));
+        stateView.setTextColor(entry.disabled ? COLOR_DISABLED : COLOR_ACTIVE);
+
+        boolean protectedPkg = DebloatCatalog.isProtectedCriticalPackage(entry.pkg, getPackageName());
+        boolean disabling = !entry.disabled;
+        boolean isStockLauncher = StockLauncherCatalog.knownLaunchers().containsKey(entry.pkg);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(entry.label)
+                .setView(content)
+                .create();
+        dialog.setOnDismissListener(d -> {
+            if (activeDialog == dialog) {
+                activeDialog = null;
+            }
+        });
+
+        if (disabling && protectedPkg) {
+            toggleBtn.setVisibility(View.GONE);
+            noteView.setText(R.string.debloat_dialog_protected_note);
+            noteView.setVisibility(View.VISIBLE);
+        } else {
+            toggleBtn.setText(disabling ? R.string.debloat_action_disable_adb : R.string.debloat_action_enable_adb);
+            toggleBtn.setOnClickListener(v -> {
+                dialog.dismiss();
+                runAdbToggle(entry, disabling);
+            });
+            if (isStockLauncher) {
+                noteView.setText(R.string.debloat_dialog_stock_launcher_note);
+                noteView.setVisibility(View.VISIBLE);
+            }
+        }
+
+        appInfoBtn.setOnClickListener(v -> {
+            dialog.dismiss();
+            pendingFocusPkg = entry.pkg;
+            pendingFocusPos = adapterPosition;
+            openAppInfo(entry.pkg);
+        });
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+
+        activeDialog = dialog;
+        dialog.show();
+        (toggleBtn.getVisibility() == View.VISIBLE ? toggleBtn : appInfoBtn).requestFocus();
+    }
+
+    private boolean isOwnLauncherEnabled() {
+        try {
+            return LocalAdbUi.isPackageEnabled(getPackageManager(), getPackageName());
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private boolean queryPackageDisabled(PackageManager pm, String pkg, boolean fallbackDisabled) {
+        try {
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            int setting = pm.getApplicationEnabledSetting(pkg);
+            return DebloatCatalog.isDisabled(setting, ai.enabled);
+        } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+            return fallbackDisabled;
+        }
+    }
+
+    private void runAdbToggle(DebloatCatalog.Entry entry, boolean disabling) {
+        if (busy) return;
+
+        final String ownPkg = getPackageName();
+        if (disabling && DebloatCatalog.isProtectedCriticalPackage(entry.pkg, ownPkg)) {
+            statusView.setText(R.string.debloat_dialog_protected_note);
+            return;
+        }
+        if (disabling && StockLauncherCatalog.knownLaunchers().containsKey(entry.pkg) && !isOwnLauncherEnabled()) {
+            statusView.setText(R.string.stock_launcher_err_own_disabled);
+            return;
+        }
+
+        final String cmd;
+        try {
+            cmd = disabling
+                    ? DebloatCatalog.buildDisableCommand(entry.pkg, ownPkg)
+                    : DebloatCatalog.buildEnableCommand(entry.pkg);
+        } catch (IllegalArgumentException e) {
+            statusView.setText(getString(R.string.stock_launcher_err_pm, LocalAdbUi.safeMessage(e)));
+            return;
+        }
+
+        ExecutorService exec = worker;
+        if (exec == null || exec.isShutdown()) return;
+
+        busy = true;
+        modeToggle.setEnabled(false);
+        modeToggle.setAlpha(0.45f);
+        statusView.setText(getString(R.string.debloat_status_connecting, entry.label));
+
+        final PackageManager pm = getPackageManager();
+        exec.execute(() -> {
+            AdbCrypto crypto = cachedCrypto;
+            if (crypto == null) {
+                try {
+                    crypto = AdbCrypto.loadOrCreate(getFilesDir());
+                    cachedCrypto = crypto;
+                } catch (Exception e) {
+                    postToggleFinished(getString(R.string.stock_launcher_err_crypto, LocalAdbUi.safeMessage(e)),
+                            null, false);
+                    return;
+                }
+            }
+
+            LocalAdbClient.Result res = LocalAdbClient.runShellCommand(crypto, cmd, cancelHandle);
+            if (!res.success) {
+                postToggleFinished(LocalAdbUi.formatError(this, res), null, false);
+                return;
+            }
+            if (!DebloatCatalog.isPmOutputSuccess(res.output, disabling)) {
+                String detail = res.output.trim();
+                postToggleFinished(getString(R.string.stock_launcher_err_pm,
+                        detail.isEmpty() ? entry.pkg : entry.pkg + ": " + detail), null, false);
+                return;
+            }
+            boolean actualDisabled = queryPackageDisabled(pm, entry.pkg, disabling);
+            String done = getString(
+                    actualDisabled ? R.string.debloat_done_disabled : R.string.debloat_done_enabled,
+                    entry.label);
+            postToggleFinished(done, entry.pkg, actualDisabled);
+        });
+    }
+
+    private void postToggleFinished(String message, String updatedPkg, boolean actualDisabled) {
+        mainHandler.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            busy = false;
+            modeToggle.setEnabled(true);
+            modeToggle.setAlpha(1f);
+            statusView.setText(message);
+            if (updatedPkg != null && !adapter.updateDisabledState(updatedPkg, actualDisabled)) {
+                pendingFocusPkg = updatedPkg;
+                refreshPackages();
+            }
+        });
     }
 
     private void openAppInfo(String pkg) {
@@ -150,6 +375,18 @@ public final class DebloatAssistantActivity extends Activity {
             notifyDataSetChanged();
         }
 
+        boolean updateDisabledState(String pkg, boolean disabled) {
+            for (int i = 0; i < items.size(); i++) {
+                DebloatCatalog.Entry current = items.get(i);
+                if (pkg.equals(current.pkg)) {
+                    items.set(i, new DebloatCatalog.Entry(current.pkg, current.label, disabled));
+                    notifyItemChanged(i);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -165,12 +402,11 @@ public final class DebloatAssistantActivity extends Activity {
             h.pkg.setText(e.pkg);
             if (e.disabled) {
                 h.status.setText(R.string.debloat_status_disabled);
-                h.status.setTextColor(0xFF9BA7B2);
+                h.status.setTextColor(COLOR_DISABLED);
             } else {
                 h.status.setText(R.string.debloat_status_active);
-                h.status.setTextColor(0xFF66D19E);
+                h.status.setTextColor(COLOR_ACTIVE);
             }
-            h.itemView.setOnClickListener(v -> openAppInfo(e.pkg));
         }
 
         @Override
@@ -188,6 +424,11 @@ public final class DebloatAssistantActivity extends Activity {
                 label = itemView.findViewById(R.id.debloatAppLabel);
                 pkg = itemView.findViewById(R.id.debloatAppPackage);
                 status = itemView.findViewById(R.id.debloatAppStatus);
+                itemView.setOnClickListener(v -> {
+                    int pos = getBindingAdapterPosition();
+                    if (pos == RecyclerView.NO_POSITION || pos >= items.size()) return;
+                    showAppActionDialog(items.get(pos), pos);
+                });
             }
         }
     }

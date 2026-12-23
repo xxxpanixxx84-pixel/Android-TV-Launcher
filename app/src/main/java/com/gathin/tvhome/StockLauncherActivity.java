@@ -1,7 +1,6 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -88,7 +87,7 @@ public final class StockLauncherActivity extends Activity {
         Map<String, Boolean> states = new LinkedHashMap<>();
         for (String pkg : StockLauncherCatalog.knownLaunchers().keySet()) {
             try {
-                states.put(pkg, isPackageEnabled(pm, pkg));
+                states.put(pkg, LocalAdbUi.isPackageEnabled(pm, pkg));
             } catch (PackageManager.NameNotFoundException ignored) {
                 // Not installed on this TV.
             }
@@ -96,14 +95,6 @@ public final class StockLauncherActivity extends Activity {
         detectedLaunchers = StockLauncherCatalog.filterKnownLaunchers(states, getPackageName());
         renderDetectedLaunchers();
         updateButtonsEnabled();
-    }
-
-    private static boolean isPackageEnabled(PackageManager pm, String pkg)
-            throws PackageManager.NameNotFoundException {
-        ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-        int setting = pm.getApplicationEnabledSetting(pkg);
-        return setting == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                || (setting == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && ai.enabled);
     }
 
     private void renderDetectedLaunchers() {
@@ -137,7 +128,7 @@ public final class StockLauncherActivity extends Activity {
 
     private boolean isOwnLauncherEnabled() {
         try {
-            return isPackageEnabled(getPackageManager(), getPackageName());
+            return LocalAdbUi.isPackageEnabled(getPackageManager(), getPackageName());
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
@@ -172,7 +163,7 @@ public final class StockLauncherActivity extends Activity {
                     crypto = AdbCrypto.loadOrCreate(getFilesDir());
                     cachedCrypto = crypto;
                 } catch (Exception e) {
-                    postFinished(getString(R.string.stock_launcher_err_crypto, safeMessage(e)), focusReturn);
+                    postFinished(getString(R.string.stock_launcher_err_crypto, LocalAdbUi.safeMessage(e)), focusReturn);
                     return;
                 }
             }
@@ -185,7 +176,7 @@ public final class StockLauncherActivity extends Activity {
                         : StockLauncherCatalog.buildEnableCommand(target.packageName);
                 LocalAdbClient.Result res = LocalAdbClient.runShellCommand(crypto, cmd, cancelHandle);
                 if (!res.success) {
-                    postFinished(formatAdbError(res), focusReturn);
+                    postFinished(LocalAdbUi.formatError(this, res), focusReturn);
                     return;
                 }
                 if (!StockLauncherCatalog.isPmOutputSuccess(res.output, disabling)) {
@@ -215,24 +206,5 @@ public final class StockLauncherActivity extends Activity {
                 (focusReturn.isEnabled() ? focusReturn : refreshButton).requestFocus();
             }
         });
-    }
-
-    private String formatAdbError(LocalAdbClient.Result res) {
-        switch (res.errorType) {
-            case CONNECTION_REFUSED:
-                return getString(R.string.stock_launcher_err_refused);
-            case AUTH_TIMEOUT:
-                return getString(R.string.stock_launcher_err_auth_timeout);
-            case PROTOCOL_ERROR:
-                return getString(R.string.stock_launcher_err_protocol, res.errorDetail);
-            case IO_ERROR:
-            default:
-                return getString(R.string.stock_launcher_err_io, res.errorDetail);
-        }
-    }
-
-    private static String safeMessage(Exception e) {
-        String msg = e.getMessage();
-        return (msg == null || msg.isEmpty()) ? e.getClass().getSimpleName() : msg;
     }
 }

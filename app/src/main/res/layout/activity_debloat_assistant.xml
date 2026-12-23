@@ -20,6 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:lineSpacingExtra="2dp"
         android:text="@string/debloat_hint"
         android:textColor="#FFACB8C1"
         android:textSize="14sp" />
@@ -27,13 +28,23 @@
     <TextView
         android:id="@+id/debloatModeToggle"
         style="@style/SettingsRow"
-        android:layout_marginTop="16dp" />
+        android:layout_marginTop="14dp" />
+
+    <TextView
+        android:id="@+id/debloatStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/stock_launcher_ready"
+        android:textColor="#FFD5E1E8"
+        android:textSize="14sp" />
 
     <TextView
         android:id="@+id/debloatEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
+        android:layout_marginTop="24dp"
         android:text="@string/debloat_empty"
         android:textColor="#FFACB8C1"
         android:textSize="16sp"
@@ -43,7 +54,7 @@
         android:id="@+id/debloatList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="16dp" />

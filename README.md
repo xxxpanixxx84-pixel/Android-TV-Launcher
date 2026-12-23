@@ -2,7 +2,7 @@
 
 Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** und **Ninja TV Home**. Baut keinerlei externe Verbindungen auf und skaliert automatisch für 720p-, 1080p- und 4K-TVs.
 
-## Funktionen (v3.8.4-ninja)
+## Funktionen (v3.8.5-ninja)
 
 - **Obere Leiste mit eigenen Buttons:** `Quellen` → `WLAN` → `Launcher-Einstellungen` → `TV-Einstellungen` – kompaktes Layout für 720p/1080p/4K ohne Überlappung mit Uhrzeit/Datum, dynamische D-Pad-Fokusketten
 - **Hintergrund-Wechsler** (Launcher-Einstellungen):
@@ -10,7 +10,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
   - `Assassin's Creed` – native **4K (`3840×2160`) Starkregen-Szene** mit blutverschmiertem Dolch, 1.040 Tiefenregen-Tropfen + 14 driftenden diagonalen Regenvorhängen hinter der Skyline und 118 animierten Abperl-/Spritz-Effekten auf Anzug und Boden (`StormSplashAnchors`)
 - **App-Farbschein (Ambient Glow)** – optional, in den Launcher-Einstellungen an-/ausschaltbar (Standard: Aus)
 - **App-Verwaltung auf dem Startbildschirm** – Langdruck auf eine App: `Durch andere App ersetzen`, `Zum Dock hinzufügen`, `Verschieben`, `Entfernen`, `App-Info`; die `+`-Kachel am Ende des Grids fügt ausgeblendete oder installierte Apps wieder hinzu
-- **Debloating-Assistent** (`Debloating (App-Assistent)`) – ohne ADB und ohne Root; zeigt bekannte Bloatware (umschaltbar: alle System-Apps) mit Live-Status `Aktiv` / `Deaktiviert` und öffnet per OK direkt die Android-App-Info zum Deaktivieren
+- **Debloating-Assistent** (`Debloating (App-Assistent)`) – zeigt bekannte Bloatware (umschaltbar: alle System-Apps) mit Live-Status `Aktiv` / `Deaktiviert`; per OK lassen sich Apps – auch geschützte System-Apps, bei denen Android TV den Deaktivieren-Button ausblendet (z. B. Druck-Spooler) – direkt am TV ohne PC über lokales Loopback-ADB (`127.0.0.1:5555`) deaktivieren und wieder aktivieren. Systemkritische Pakete sind per Schutzliste gesperrt, `Android App-Info öffnen` bleibt als Fallback; USB-Debugging muss nur währenddessen an sein und kann danach wieder ausgeschaltet werden
 - **Werks-Launcher (Ohne PC)** – integrierter, reiner Java-Localhost-ADB-Client (`127.0.0.1:5555`; `AdbCrypto`, `LocalAdbClient`, `StockLauncherActivity`) zeigt den Status des Werks-Launchers und deaktiviert (`pm disable-user --user 0`) bzw. aktiviert (`pm enable`) ihn direkt am TV. Voraussetzung: einmalig Entwickleroptionen + USB-/Netzwerk-Debugging einschalten und „Debugging zulassen?“ bestätigen. Danach kann USB-Debugging wieder ausgeschaltet werden – die Deaktivierung bleibt dauerhaft erhalten.
 
 ## Bedienung
@@ -21,6 +21,10 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - **Apps verwalten:** OK auf einer App lange drücken bzw. die `+`-Kachel am Ende des Grids wählen
 
 ## Changelog
+
+### v3.8.5-ninja (versionCode 34)
+- Debloating-Assistent: Deaktivieren / Wieder aktivieren direkt am TV ohne PC über lokales Loopback-ADB (`127.0.0.1:5555`), auch für geschützte System-Apps; feste Sicherheits-Schutzliste für systemkritische Pakete, App-Info als Fallback
+- Gemeinsame ADB-Status-/Fehlerlogik in `LocalAdbUi`, speicherschonenderes Einlesen der App-Liste, gezielte Zeilen-Aktualisierung ohne Fokussprung (324/324 Unit-Tests, 0 Lint-Fehler)
 
 ### v3.8.4-ninja (versionCode 33)
 - Redundante Einträge `TV-Systemeinstellungen` und `Standard-Startbildschirm wählen` aus den Launcher-Einstellungen entfernt (inkl. totem Code)
@@ -46,7 +50,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 |---|---|
 | Paketname | `dev.nextechquantum.ninjatvhome` |
 | Voraussetzung | Android TV 8.0+ (`minSdk 26`, `targetSdk 34`) |
-| Version | `3.8.4-ninja` (versionCode 33) |
+| Version | `3.8.5-ninja` (versionCode 34) |
 | Netzwerk | `android.permission.INTERNET` wird ausschließlich für lokales Loopback-ADB (`127.0.0.1:5555`) zum eigenen TV genutzt; keine Verbindung zu externen Servern oder ins Internet |
 | Optimiert für | Geräte mit wenig RAM (z. B. Android TV 10 / 2 GB RAM) |
 

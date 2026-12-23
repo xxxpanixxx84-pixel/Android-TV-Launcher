@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Pure-JVM catalog and filtering rules for the In-App Debloating Assistant (Solution 2: App-Info shortcuts, zero ADB).
+ * Pure-JVM catalog, safety guardrails, and Localhost-ADB command builders for the In-App Debloating Assistant.
  */
 final class DebloatCatalog {
 
@@ -61,13 +61,15 @@ final class DebloatCatalog {
             "com.hisense.tv.launcher"
     )));
 
-    /** Critical system packages that must never be offered for disabling. */
+    /** Brick-critical system packages that must never be disabled via Localhost-ADB. */
     static final Set<String> PROTECTED_CORE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            StockLauncherCatalog.OWN_DEFAULT_PACKAGE,
             "android",
             "com.android.systemui",
             "com.android.tv.settings",
             "com.android.settings",
             "com.android.providers.settings",
+            "com.android.shell",
             "com.android.packageinstaller",
             "com.google.android.packageinstaller",
             "com.android.permissioncontroller",
@@ -95,10 +97,35 @@ final class DebloatCatalog {
         return pkg != null && KNOWN_BLOATWARE.contains(pkg);
     }
 
-    static boolean isProtectedCore(String pkg, String ownPkg) {
+    /**
+     * Returns {@code true} if {@code pkg} is brick-critical or our own launcher and must never be disabled.
+     */
+    static boolean isProtectedCriticalPackage(String pkg, String ownPkg) {
         if (pkg == null || pkg.isEmpty()) return true;
         if (pkg.equals(ownPkg)) return true;
         return PROTECTED_CORE.contains(pkg);
+    }
+
+    static boolean isValidPackageName(String pkg) {
+        return StockLauncherCatalog.isValidPackageName(pkg);
+    }
+
+    static String buildDisableCommand(String pkg, String ownPkg) {
+        if (!isValidPackageName(pkg)) {
+            throw new IllegalArgumentException("Invalid package name: " + pkg);
+        }
+        if (isProtectedCriticalPackage(pkg, ownPkg)) {
+            throw new IllegalArgumentException("Refusing to disable protected critical package: " + pkg);
+        }
+        return "pm disable-user --user 0 " + pkg;
+    }
+
+    static String buildEnableCommand(String pkg) {
+        return StockLauncherCatalog.buildEnableCommand(pkg);
+    }
+
+    static boolean isPmOutputSuccess(String output, boolean disabling) {
+        return StockLauncherCatalog.isPmOutputSuccess(output, disabling);
     }
 
     static boolean isDisabled(int enabledSetting, boolean appEnabled) {
@@ -109,7 +136,7 @@ final class DebloatCatalog {
     }
 
     static boolean includeInMode(String pkg, boolean isSystemApp, String ownPkg, boolean showAllSystemApps) {
-        if (isProtectedCore(pkg, ownPkg)) return false;
+        if (isProtectedCriticalPackage(pkg, ownPkg)) return false;
         return showAllSystemApps ? isSystemApp : isKnownBloatware(pkg);
     }
 
