@@ -52,7 +52,6 @@
     <string name="open_on_start_state">Megnyitás indításkor: %1$s</string>
     <string name="advanced_effects_warning">Kiemelt csempét, ikonnagyítást és finom színátmeneteket ad hozzá. Növelheti a memóriahasználatot; a tényleges hatás a TV-től függ.</string>
     <string name="follow_theme">Téma visszaállítása (a TV-n megadott beállítások törlése)</string>
-    <string name="follow_theme_hint">Az aktuális téma vagy a beépített elrendezés és mozgás alapbeállításait használja. Új téma feltöltése vagy visszaállítása is törli a TV-n megadott beállításokat.</string>
     <string name="tv_settings">TV beállítások menüje</string>
     <string name="quick_picture">Kijelző</string>
     <string name="quick_network">Hálózat</string>
@@ -142,7 +141,4 @@
     <string name="last_opened">Utoljára megnyitva: %1$s</string>
     <!-- game_day: a game on now, in the race panel. -->
     <string name="game_live">Most élőben</string>
-    <string name="clock_format_system">Rendszer</string>
-    <string name="clock_format_12">12 órás</string>
-    <string name="clock_format_24">24 órás</string>
 </resources>

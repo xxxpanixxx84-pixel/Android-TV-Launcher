@@ -13,8 +13,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('dev.nextechquantum.ninjatvhome')
         minSdk 26
         targetSdk 34
-        versionCode 34
-        versionName '3.8.5-ninja'
+        versionCode 36
+        versionName '3.8.7-ninja'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),

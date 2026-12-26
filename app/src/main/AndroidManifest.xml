@@ -130,6 +130,12 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".DesignPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".DebloatAssistantActivity"
             android:exported="false"
             android:excludeFromRecents="true"

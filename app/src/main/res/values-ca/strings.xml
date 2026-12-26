@@ -37,7 +37,6 @@
     <string name="open_on_start_state">Obre en iniciar: %1$s</string>
     <string name="advanced_effects_warning">Eleva les targetes, amplia les icones i suavitza els canvis de color. Pot augmentar l’ús de memòria; depèn del televisor.</string>
     <string name="follow_theme">Segueix el tema (restableix els ajustos)</string>
-    <string name="follow_theme_hint">Utilitza la disposició i els efectes del tema actual o els valors integrats. Aplicar o restablir un tema també esborra aquests ajustos.</string>
     <string name="tv_settings">Configuració del televisor</string>
     <string name="on">Activat</string>
     <string name="off">Desactivat</string>
@@ -119,7 +118,4 @@
     <string name="race_race_short">CURSA</string>
     <string name="last_opened">Obert per últim cop: %1$s</string>
     <string name="game_live">En directe</string>
-    <string name="clock_format_system">Sistema</string>
-    <string name="clock_format_12">12 hores</string>
-    <string name="clock_format_24">24 hores</string>
 </resources>

@@ -64,8 +64,7 @@
     <string name="open_on_start_label">Open on start</string>
     <string name="open_on_start_state">Open on start: %1$s</string>
     <string name="advanced_effects_warning">Adds a lifted tile, icon zoom and smooth colour transitions. May increase memory use; the actual difference depends on your TV.</string>
-    <string name="follow_theme">Follow theme (reset on-TV choices)</string>
-    <string name="follow_theme_hint">Uses the current theme or built-in layout and motion settings. Pushing or resetting a theme also clears your on-TV choices.</string>
+    <string name="follow_theme">Reset design choice</string>
     <string name="tv_settings">TV system settings</string>
     <string name="quick_picture">Display</string>
     <string name="quick_network">Network</string>
@@ -155,9 +154,6 @@
     <string name="last_opened">Last opened %1$s</string>
     <!-- game_day: a game on now, in the race panel. -->
     <string name="game_live">Live now</string>
-    <string name="clock_format_system">System</string>
-    <string name="clock_format_12">12-hour</string>
-    <string name="clock_format_24">24-hour</string>
     <!-- Tile menu: takes the app off the Home screen (not uninstall); the "+" tile adds it back. -->
     <string name="tile_remove">Remove</string>
     <!-- The "+" tile at the end of the Home grid and its picker of apps not on Home. -->
@@ -165,12 +161,30 @@
     <string name="add_app_title">Add to Home screen</string>
     <string name="add_app_all_shown">All apps are already on the Home screen</string>
     <!-- Built-in animated launcher backgrounds (LauncherSettingsActivity). -->
-    <string name="background_label">Background</string>
-    <string name="background_state">Background: %1$s</string>
     <string name="background_ninja">Ninja (Sharingan)</string>
     <string name="background_storm">Assassin\'s Creed</string>
+    <string name="background_ninja_description">Rainy scene · eyes follow your selection</string>
+    <string name="background_storm_description">Stormy city in 4K · dense heavy rain</string>
+    <string name="design_state">Background design: %1$s</string>
+    <string name="design_gallery_title">Choose your Home design</string>
+    <string name="design_gallery_subtitle">Preview the artwork before applying it to your TV.</string>
+    <string name="design_gallery_hint">Use Left and Right on your remote, then press OK to apply. Back returns to settings.</string>
+    <string name="design_selected">CURRENT</string>
+    <string name="settings_design_hint">Browse designs with large preview</string>
+    <string name="settings_intro">Make your TV feel like yours</string>
+    <string name="settings_appearance">APPEARANCE</string>
+    <string name="settings_layout">LAYOUT &amp; BEHAVIOR</string>
+    <string name="settings_system">SYSTEM &amp; TOOLS</string>
     <string name="ambient_glow_on">App color glow: On</string>
     <string name="ambient_glow_off">App color glow: Off</string>
+    <string name="focus_border_color_title">Focus border color</string>
+    <string name="focus_border_color_state">Focus border color: %1$s</string>
+    <string name="border_color_white">White</string>
+    <string name="border_color_red">Red</string>
+    <string name="border_color_blue">Blue</string>
+    <string name="border_color_yellow">Yellow</string>
+    <string name="border_color_purple">Purple</string>
+    <string name="border_color_green">Green</string>
     <string name="debloat_title">Debloating (App assistant)</string>
     <string name="debloat_hint">Select an app and press OK to disable or re-enable it directly via local ADB (no PC) — including protected system apps. You can also open Android App Info as a fallback. USB Debugging is only needed briefly and can be turned off again afterwards.</string>
     <string name="debloat_mode_button">Mode: %1$s (%2$d) · Press OK to switch</string>

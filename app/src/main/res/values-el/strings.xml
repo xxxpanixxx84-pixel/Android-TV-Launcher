@@ -62,7 +62,6 @@
     <string name="open_on_start_state">Άνοιγμα κατά την εκκίνηση: %1$s</string>
     <string name="advanced_effects_warning">Προσθέτει ανυψωμένα πλακίδια, μεγέθυνση εικονιδίων και ομαλές μεταβάσεις χρωμάτων. Μπορεί να αυξήσει τη χρήση μνήμης· η διαφορά εξαρτάται από την TV σας.</string>
     <string name="follow_theme">Ακολούθηση θέματος (επαναφορά επιλογών TV)</string>
-    <string name="follow_theme_hint">Χρησιμοποιεί το τρέχον θέμα ή την ενσωματωμένη διάταξη και τις ρυθμίσεις κίνησης. Η εφαρμογή ή επαναφορά θέματος διαγράφει επίσης τις επιλογές που κάνατε στην TV.</string>
     <string name="tv_settings">Ρυθμίσεις TV</string>
     <string name="quick_picture">Εικόνα</string>
     <string name="quick_network">Δίκτυο</string>
@@ -145,7 +144,4 @@
     <string name="race_countdown_days">%1$d ημ. %2$d ώ.</string>
     <string name="last_opened">Άνοιξε τελευταία φορά %1$s</string>
     <string name="game_live">Σε εξέλιξη τώρα</string>
-    <string name="clock_format_system">Σύστημα</string>
-    <string name="clock_format_12">12ωρη μορφή</string>
-    <string name="clock_format_24">24ωρη μορφή</string>
 </resources>

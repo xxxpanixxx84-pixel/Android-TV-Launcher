@@ -484,7 +484,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
         glass = findViewById(R.id.glass);
-        glass.setStyle(cfg.glassStyle);
+        glass.configure(cfg.glassStyle, animations,
+                FocusBorderColor.load(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE)));
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.

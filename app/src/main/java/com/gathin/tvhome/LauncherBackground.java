@@ -7,17 +7,19 @@ import android.content.SharedPreferences;
  * Extensible: append new entries here and wire their view + label in MainActivity/LauncherSettingsActivity.
  */
 enum LauncherBackground {
-    NINJA("ninja", R.string.background_ninja),
-    STORM("storm_heavy", R.string.background_storm);
+    NINJA("ninja", R.string.background_ninja, R.string.background_ninja_description),
+    STORM("storm_heavy", R.string.background_storm, R.string.background_storm_description);
 
     static final String PREFS_KEY = "launcher_background";
 
     private final String id;
     private final int labelRes;
+    private final int descriptionRes;
 
-    LauncherBackground(String id, int labelRes) {
+    LauncherBackground(String id, int labelRes, int descriptionRes) {
         this.id = id;
         this.labelRes = labelRes;
+        this.descriptionRes = descriptionRes;
     }
 
     String id() {
@@ -26,6 +28,10 @@ enum LauncherBackground {
 
     int labelRes() {
         return labelRes;
+    }
+
+    int descriptionRes() {
+        return descriptionRes;
     }
 
     boolean isStorm() {

@@ -47,7 +47,6 @@
     <string name="open_on_start_state">Otvoriť po spustení: %1$s</string>
     <string name="advanced_effects_warning">Pridá zdvihnutú dlaždicu, priblíženie ikony a plynulé prechody farieb. Môže zvýšiť spotrebu pamäte; skutočný rozdiel závisí od televízora.</string>
     <string name="follow_theme">Podľa témy (zrušiť voľby na TV)</string>
-    <string name="follow_theme_hint">Použije nastavenia rozloženia a pohybu z aktuálnej témy alebo predvolené. Odoslanie alebo obnovenie témy zruší aj voľby urobené na televízore.</string>
     <string name="tv_settings">Systémové nastavenia TV</string>
     <string name="quick_picture">Obraz</string>
     <string name="quick_network">Sieť</string>
@@ -133,7 +132,4 @@
     <string name="race_countdown_days">%1$d d %2$d h</string>
     <string name="last_opened">Naposledy otvorené %1$s</string>
     <string name="game_live">Práve naživo</string>
-    <string name="clock_format_system">Systém</string>
-    <string name="clock_format_12">12-hodinový</string>
-    <string name="clock_format_24">24-hodinový</string>
 </resources>

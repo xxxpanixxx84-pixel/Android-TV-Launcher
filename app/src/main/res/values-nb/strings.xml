@@ -44,7 +44,6 @@
     <string name="open_on_start_state">Åpne ved oppstart: %1$s</string>
     <string name="advanced_effects_warning">Legger til løftede appfliser, ikonzoom og myke fargeoverganger. Kan øke minnebruken. Forskjellen avhenger av TV-en.</string>
     <string name="follow_theme">Følg temaet (tilbakestill lokale valg)</string>
-    <string name="follow_theme_hint">Bruker temaets eller de innebygde innstillingene for oppsett og bevegelse. Hvis du overfører eller tilbakestiller et tema, nullstilles også valgene du har gjort på TV-en.</string>
     <string name="tv_settings">TV-innstillinger</string>
     <string name="quick_picture">Bilde</string>
     <string name="quick_network">Nettverk</string>
@@ -110,7 +109,4 @@
     <string name="race_finished">Målgang</string>
     <string name="last_opened">Sist åpnet %1$s</string>
     <string name="game_live">Direkte nå</string>
-    <string name="clock_format_system">System</string>
-    <string name="clock_format_12">12 timer</string>
-    <string name="clock_format_24">24 timer</string>
 </resources>

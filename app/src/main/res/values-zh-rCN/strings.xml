@@ -22,7 +22,6 @@
     <string name="open_on_start_state">开机时打开：%1$s</string>
     <string name="advanced_effects_warning">增加卡片上浮、图标缩放和背景颜色平滑过渡；可能增加内存占用，实际变化取决于电视。</string>
     <string name="follow_theme">跟随主题（重置电视端设置）</string>
-    <string name="follow_theme_hint">恢复当前主题或内置的布局与动效设置。推送或重置主题也会清除电视端的这些设置。</string>
     <string name="tv_settings">电视系统设置</string>
     <string name="quick_picture">显示</string>
     <string name="quick_network">网络</string>
@@ -147,7 +146,4 @@
     <string name="tile_move">移动</string>
     <string name="tile_replace_in_dock">替换为其他应用</string>
     <string name="game_live">直播中</string>
-    <string name="clock_format_system">系统</string>
-    <string name="clock_format_12">12 小时制</string>
-    <string name="clock_format_24">24 小时制</string>
 </resources>

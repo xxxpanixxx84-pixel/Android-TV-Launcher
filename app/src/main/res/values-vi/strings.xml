@@ -37,7 +37,6 @@
     <string name="open_on_start_state">Mở khi khởi động: %1$s</string>
     <string name="advanced_effects_warning">Thêm hiệu ứng ô nổi lên, phóng to biểu tượng và chuyển màu mượt. Có thể tốn thêm bộ nhớ; mức chênh lệch tùy từng TV.</string>
     <string name="follow_theme">Theo theme (xóa lựa chọn trên TV)</string>
-    <string name="follow_theme_hint">Dùng bố cục và hiệu ứng của theme hiện tại hoặc mặc định. Đẩy hoặc đặt lại theme cũng xóa các lựa chọn bạn đã chọn trên TV.</string>
     <string name="tv_settings">Cài đặt hệ thống TV</string>
     <string name="quick_picture">Hiển thị</string>
     <string name="quick_network">Mạng</string>
@@ -122,7 +121,4 @@
     <string name="last_opened">Mở lần cuối %1$s</string>
     <string name="tile_move">Di chuyển</string>
     <string name="game_live">Đang diễn ra</string>
-    <string name="clock_format_system">Hệ thống</string>
-    <string name="clock_format_12">12 giờ</string>
-    <string name="clock_format_24">24 giờ</string>
 </resources>

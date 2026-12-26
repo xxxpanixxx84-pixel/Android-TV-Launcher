@@ -35,7 +35,6 @@
     <string name="open_on_start_state">เปิดเมื่อเริ่มเครื่อง: %1$s</string>
     <string name="advanced_effects_warning">ยกไทล์ ขยายไอคอน และเปลี่ยนสีพื้นหลังอย่างนุ่มนวล อาจใช้หน่วยความจำเพิ่มขึ้น ขึ้นอยู่กับทีวี</string>
     <string name="follow_theme">ใช้ตามธีม (รีเซ็ตการตั้งค่า)</string>
-    <string name="follow_theme_hint">ใช้รูปแบบและภาพเคลื่อนไหวจากธีมปัจจุบันหรือค่าในแอป การใช้หรือรีเซ็ตธีมจะล้างตัวเลือกบนทีวีด้วย</string>
     <string name="tv_settings">การตั้งค่าระบบทีวี</string>
     <string name="on">เปิด</string>
     <string name="off">ปิด</string>
@@ -67,7 +66,4 @@
     </plurals>
     <string name="greeting_with_name">%1$s %2$s</string>
     <string name="game_live">กำลังถ่ายทอดสด</string>
-    <string name="clock_format_system">ระบบ</string>
-    <string name="clock_format_12">12 ชั่วโมง</string>
-    <string name="clock_format_24">24 ชั่วโมง</string>
 </resources>

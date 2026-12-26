@@ -64,7 +64,6 @@
     <string name="open_on_start_state">Abrir al iniciar: %1$s</string>
     <string name="advanced_effects_warning">Eleva las tarjetas, amplía los iconos y suaviza los cambios de color. Puede aumentar el uso de memoria; depende del televisor.</string>
     <string name="follow_theme">Usar el tema (restablecer configuración)</string>
-    <string name="follow_theme_hint">Usa el diseño y los efectos del tema actual o los valores predeterminados. Aplicar o restablecer un tema también borra esta configuración.</string>
     <string name="tv_settings">Configuración del televisor</string>
     <string name="quick_picture">Imagen</string>
     <string name="quick_network">Red</string>
@@ -146,7 +145,4 @@
     <string name="race_countdown_days">%1$dd %2$dh</string>
     <string name="last_opened">Última apertura: %1$s</string>
     <string name="game_live">En vivo</string>
-    <string name="clock_format_system">Sistema</string>
-    <string name="clock_format_12">12 horas</string>
-    <string name="clock_format_24">24 horas</string>
 </resources>
