@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
@@ -95,6 +96,11 @@ public final class StormLightningView extends View {
     private Bitmap skylineFgBitmap;
     private Bitmap assassinFgBitmap;
     private boolean assetsLoaded;
+    private boolean assetsLoading;
+    /** Out of memory while decoding: keep the dark background instead of retrying on every frame. */
+    private boolean assetsFailed;
+    /** Bumped by releaseAssets(): a decode started before that is stale and discarded on the UI thread. */
+    private int loadGeneration;
 
     private int lastLayoutW;
     private int lastLayoutH;
@@ -205,29 +211,27 @@ public final class StormLightningView extends View {
         }
     }
 
-    /** Frees all storm bitmaps, shaders, and line buffers when hidden or under memory trim. */
+    /**
+     * Frees all storm bitmaps, shaders, and line buffers when hidden, stopped or under memory trim.
+     * The bitmaps are only dropped, never recycled: on API 26+ the HWUI RenderThread may still hold the
+     * previous display list that draws them, and drawing a recycled bitmap crashes
+     * ("Canvas: trying to use a recycled bitmap"). Unreferenced bitmaps are freed by the GC instead.
+     * A decode still running in the background becomes stale (loadGeneration) and its result is dropped.
+     * The next onDraw() starts a new background decode via ensureAssets().
+     */
     void releaseAssets() {
+        loadGeneration++;
+        assetsLoading = false;
+        assetsFailed = false;
         stopLoop();
         engine.clearFlashes();
         cloudGlowPaint.setShader(null);
         cloudComposeShader = null;
         cloudBitmapShader = null;
-        if (wallpaper != null) {
-            wallpaper.recycle();
-            wallpaper = null;
-        }
-        if (cloudGlowBitmap != null) {
-            cloudGlowBitmap.recycle();
-            cloudGlowBitmap = null;
-        }
-        if (skylineFgBitmap != null) {
-            skylineFgBitmap.recycle();
-            skylineFgBitmap = null;
-        }
-        if (assassinFgBitmap != null) {
-            assassinFgBitmap.recycle();
-            assassinFgBitmap = null;
-        }
+        wallpaper = null;
+        cloudGlowBitmap = null;
+        skylineFgBitmap = null;
+        assassinFgBitmap = null;
         rainLinesFar = null;
         rainLinesMid = null;
         rainLinesFg = null;
@@ -268,11 +272,11 @@ public final class StormLightningView extends View {
      * source exceeds the surface dimensions (e.g. 4K drawable on a 1080p TV decodes at 1080p to
      * save 75% RAM, while a 4K surface decodes full native 3840x2160).
      */
-    private Bitmap decodeCapped(int resId, int targetW, int targetH) {
+    private static Bitmap decodeCapped(Resources res, int resId, int targetW, int targetH) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         bounds.inScaled = false;
-        BitmapFactory.decodeResource(getResources(), resId, bounds);
+        BitmapFactory.decodeResource(res, resId, bounds);
 
         int sampleSize = 1;
         if (targetW > 0 && targetH > 0 && bounds.outWidth > 0 && bounds.outHeight > 0) {
@@ -286,21 +290,61 @@ public final class StormLightningView extends View {
         opts.inScaled = false;
         opts.inSampleSize = sampleSize;
         opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        return BitmapFactory.decodeResource(getResources(), resId, opts);
+        return BitmapFactory.decodeResource(res, resId, opts);
     }
 
+    /** Decoded storm layers, handed from the decode thread to the UI thread as one piece. */
+    private static final class DecodedAssets {
+        Bitmap wallpaper;
+        Bitmap assassinFg;
+        Bitmap cloudGlow;
+        Bitmap skylineFg;
+    }
+
+    /** Starts one background decode of the storm layers (full ARGB_8888) unless they are loaded or loading. */
     private void ensureAssets(int targetW, int targetH) {
-        if (assetsLoaded) return;
+        if (assetsLoaded || assetsLoading || assetsFailed) return;
+        assetsLoading = true;
+        final int generation = loadGeneration;
+        final Resources res = getResources();
+        DesignDecodeExecutor.execute(() -> {
+            DecodedAssets decoded = new DecodedAssets();
+            boolean failed = false;
+            try {
+                decoded.wallpaper = decodeCapped(res, R.drawable.storm_heavy_city_wallpaper, targetW, targetH);
+                decoded.assassinFg = decodeCapped(res, R.drawable.storm_heavy_assassin_fg, targetW, targetH);
+                BitmapFactory.Options overlayOpts = new BitmapFactory.Options();
+                overlayOpts.inScaled = false;
+                overlayOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                decoded.cloudGlow = BitmapFactory.decodeResource(res, R.drawable.storm_clouds_red_glow, overlayOpts);
+                decoded.skylineFg = BitmapFactory.decodeResource(res, R.drawable.storm_skyline_fg, overlayOpts);
+            } catch (OutOfMemoryError e) {
+                decoded = null;   // never drawn yet, so dropping the references is enough (no recycle needed)
+                failed = true;
+            }
+            final DecodedAssets result = decoded;
+            final boolean resultFailed = failed;
+            post(() -> applyDecodedAssets(result, resultFailed, generation));
+        });
+    }
+
+    /** UI thread: takes the decoded layers unless they were released meanwhile or the view is detached. */
+    private void applyDecodedAssets(DecodedAssets decoded, boolean failed, int generation) {
+        if (generation != loadGeneration) return;   // released meanwhile; releaseAssets() already reset loading
+        if (!isAttachedToWindow()) {
+            assetsLoading = false;   // dropped; onAttachedToWindow()/onDraw() starts a new decode
+            return;
+        }
+        assetsLoading = false;
+        if (failed || decoded == null) {
+            assetsFailed = true;
+            return;
+        }
         assetsLoaded = true;
-
         ensureBuffers();
-        wallpaper = decodeCapped(R.drawable.storm_heavy_city_wallpaper, targetW, targetH);
-        assassinFgBitmap = decodeCapped(R.drawable.storm_heavy_assassin_fg, targetW, targetH);
-
-        BitmapFactory.Options overlayOpts = new BitmapFactory.Options();
-        overlayOpts.inScaled = false;
-        overlayOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        cloudGlowBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.storm_clouds_red_glow, overlayOpts);
+        wallpaper = decoded.wallpaper;
+        assassinFgBitmap = decoded.assassinFg;
+        cloudGlowBitmap = decoded.cloudGlow;
         if (cloudGlowBitmap != null) {
             cloudBitmapShader = new BitmapShader(
                     cloudGlowBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -308,8 +352,10 @@ public final class StormLightningView extends View {
                     cloudBitmapShader, cloudFalloffRadial, PorterDuff.Mode.DST_IN);
             cloudGlowPaint.setShader(cloudComposeShader);
         }
-        skylineFgBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.storm_skyline_fg, overlayOpts);
+        skylineFgBitmap = decoded.skylineFg;
         lastLayoutW = 0; // force cover matrix sync
+        invalidate();
+        ensureLoopRunning();
     }
 
     @Override
@@ -339,6 +385,7 @@ public final class StormLightningView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (getVisibility() == VISIBLE && !assetsLoaded) invalidate();   // a decode dropped while detached
         if (shouldAnimate()) {
             lastFrameMs = SystemClock.uptimeMillis();
             ensureLoopRunning();
@@ -359,6 +406,11 @@ public final class StormLightningView extends View {
         if (w == 0 || h == 0) return;
 
         ensureAssets(w, h);
+        if (!assetsLoaded) {
+            // Still decoding in the background (or out of memory): a clean dark fill, no white flash.
+            canvas.drawColor(0xFF101419);
+            return;
+        }
         updateCoverMatrices(w, h);
 
         // 1. Base 4K wallpaper

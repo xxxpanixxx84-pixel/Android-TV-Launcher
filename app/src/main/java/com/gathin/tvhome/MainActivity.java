@@ -1007,6 +1007,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onStart();
         stopped = false;
         started = true;
+        handler.removeCallbacks(backgroundReleaseTask);
+        backgroundMemoryReleased = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -1021,6 +1023,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        handler.removeCallbacks(backgroundReleaseTask);
         inFront = true;
         // Something changed in Launcher settings: rebuild with it, however the settings were left. Only Back
         // delivered their RESULT_OK; Home (the remote's button) clears them off this task and the result comes
@@ -1220,6 +1223,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         if (stormBackground != null) stormBackground.setActive(false);
+        if (eyeTracker != null) eyeTracker.pauseAnimation();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -1244,25 +1248,57 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
+        // Home is fully covered by another app or the TV settings: after a short stay away, give that app the
+        // design bitmaps, tiles and glow (releaseBackgroundMemory). Coming back within the delay (onStart/onResume)
+        // cancels it, so a quick switch away and back keeps everything and nothing has to be loaded again.
+        handler.removeCallbacks(backgroundReleaseTask);
+        handler.postDelayed(backgroundReleaseTask, BACKGROUND_RELEASE_DELAY_MS);
         // With a key helper on, the process stays in the foreground: Android sends RUNNING_LOW once, often while
         // Home is still in front (which keeps everything), and calls onTrimMemory again only when the level
-        // changes. Read the level now that Home is gone, so the tiles go even when the callback came too early.
+        // changes. Read the level now that Home is gone, so memory goes even when the callback came too early.
+        // A plain UI_HIDDEN level is left to the delayed release above.
         android.app.ActivityManager.RunningAppProcessInfo state = new android.app.ActivityManager.RunningAppProcessInfo();
         android.app.ActivityManager.getMyMemoryState(state);
-        if (MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) onTrimMemory(state.lastTrimLevel);
+        if (MemoryTrimPolicy.shouldReleaseNow(state.lastTrimLevel, started)) releaseBackgroundMemory();
+    }
+
+    private static final long BACKGROUND_RELEASE_DELAY_MS = 2000L;
+    /** True once releaseBackgroundMemory() ran since Home was last started, so a second trigger is a no-op. */
+    private boolean backgroundMemoryReleased;
+
+    private final Runnable backgroundReleaseTask = () -> {
+        if (!started && !isDestroyed()) releaseBackgroundMemory();
+    };
+
+    /** Last resort from the system: free everything at once if Home is not on screen. */
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (!started) releaseBackgroundMemory();
     }
 
     /**
      * Another app needs the memory while Home is in the background: let go of every tile's artwork, and
-     * rebuild it when Home comes back. Not at UI_HIDDEN, the ordinary trip to an app, where keeping the
-     * tiles is what makes the return instant.
+     * rebuild it when Home comes back. UI_HIDDEN, the ordinary trip to an app, is left to the delayed
+     * background release, so a quick switch away and back keeps everything.
      */
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
-        if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
+        if (!MemoryTrimPolicy.shouldReleaseNow(level, started)) return;
+        releaseBackgroundMemory();
+    }
+
+    /**
+     * Frees the design bitmaps (about 74 MB for the 4K storm, about 6 MB for Ninja), the tiles with their pool
+     * and the glow while Home is in the background; onResume loads them again, the bitmaps off the UI thread.
+     */
+    private void releaseBackgroundMemory() {
+        handler.removeCallbacks(backgroundReleaseTask);
+        if (backgroundMemoryReleased) return;
+        backgroundMemoryReleased = true;
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
@@ -1314,6 +1350,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacks(backgroundReleaseTask);
         ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
         if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
         RemoteKeys.release(this);

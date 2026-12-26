@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -59,6 +60,11 @@ public final class EyeTrackerView extends View {
     private Bitmap wallpaper;
     private Bitmap rightHairPatch;
     private boolean assetsLoaded;
+    private boolean assetsLoading;
+    /** Out of memory while decoding: keep the dark background instead of retrying on every frame. */
+    private boolean assetsFailed;
+    /** Bumped by releaseAssets(): a decode started before that is stale and discarded on the UI thread. */
+    private int loadGeneration;
 
     private float gazeX;
     private float gazeY = 0.35f;
@@ -81,31 +87,75 @@ public final class EyeTrackerView extends View {
                 IRIS_COLORS, IRIS_STOPS, Shader.TileMode.CLAMP);
     }
 
-    /** Lazy-loads the full-quality ARGB_8888 wallpaper and extracts the tiny right-eye hair patch. */
-    private void ensureWallpaper() {
-        if (assetsLoaded) return;
-        assetsLoaded = true;
-        wallpaper = BitmapFactory.decodeResource(getResources(), R.drawable.ninja_wallpaper);
-        if (wallpaper != null) {
-            rightHairPatch = extractRightHairPatch(wallpaper);
-        }
+    /** Starts one background decode of the full-quality ARGB_8888 wallpaper unless it is loaded or loading. */
+    private void ensureWallpaperAsync() {
+        if (assetsLoaded || assetsLoading || assetsFailed) return;
+        assetsLoading = true;
+        final int generation = loadGeneration;
+        final Resources res = getResources();
+        DesignDecodeExecutor.execute(() -> {
+            Bitmap decoded = null;
+            Bitmap hair = null;
+            boolean failed = false;
+            try {
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inScaled = false;
+                opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                decoded = BitmapFactory.decodeResource(res, R.drawable.ninja_wallpaper, opts);
+                if (decoded != null) hair = extractRightHairPatch(decoded);
+            } catch (OutOfMemoryError e) {
+                decoded = null;   // never drawn yet, so dropping the references is enough (no recycle needed)
+                hair = null;
+                failed = true;
+            }
+            final Bitmap result = decoded;
+            final Bitmap resultHair = hair;
+            final boolean resultFailed = failed || decoded == null;
+            post(() -> applyDecodedWallpaper(result, resultHair, resultFailed, generation));
+        });
     }
 
-    /** Frees wallpaper RAM when hidden (background switch or onTrimMemory); reloads lazily when visible again. */
-    void releaseAssets() {
+    /** UI thread: takes the decoded wallpaper unless it was released meanwhile or the view is detached. */
+    private void applyDecodedWallpaper(Bitmap decoded, Bitmap hair, boolean failed, int generation) {
+        if (generation != loadGeneration) return;   // released meanwhile; releaseAssets() already reset loading
+        assetsLoading = false;
+        if (!isAttachedToWindow()) return;   // dropped; onAttachedToWindow() starts a new decode
+        if (failed) {
+            assetsFailed = true;
+            return;
+        }
+        assetsLoaded = true;
+        wallpaper = decoded;
+        rightHairPatch = hair;
+        invalidate();
+    }
+
+    /** Stops a running gaze animation (Home paused), keeping the current gaze and the wallpaper. */
+    void pauseAnimation() {
         if (animator != null) {
             animator.cancel();
             animator = null;
         }
-        if (rightHairPatch != null) {
-            rightHairPatch.recycle();
-            rightHairPatch = null;
-        }
-        if (wallpaper != null) {
-            wallpaper.recycle();
-            wallpaper = null;
-        }
+    }
+
+    /**
+     * Frees wallpaper RAM when hidden (background switch, Home stopped or onTrimMemory); reloads lazily
+     * when drawn again. The bitmaps are only dropped, never recycled: on API 26+ the HWUI RenderThread may
+     * still hold the previous display list that draws them, and drawing a recycled bitmap crashes.
+     */
+    void releaseAssets() {
+        pauseAnimation();
+        loadGeneration++;
+        assetsLoading = false;
+        assetsFailed = false;
+        rightHairPatch = null;
+        wallpaper = null;
         assetsLoaded = false;
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (getVisibility() == VISIBLE && !assetsLoaded) invalidate();   // a decode dropped while detached
     }
 
     /**
@@ -144,7 +194,7 @@ public final class EyeTrackerView extends View {
         hair.close();
         c.clipPath(hair);
         Rect srcRect = new Rect(HAIR_X, HAIR_Y, HAIR_X + HAIR_W, HAIR_Y + HAIR_H);
-        c.drawBitmap(src, srcRect, srcRect, bitmapPaint);
+        c.drawBitmap(src, srcRect, srcRect, new Paint(Paint.FILTER_BITMAP_FLAG));
         return patch;
     }
 
@@ -175,8 +225,11 @@ public final class EyeTrackerView extends View {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (getWidth() == 0 || getHeight() == 0) return;
-        ensureWallpaper();
-        if (wallpaper == null) return;
+        ensureWallpaperAsync();
+        if (wallpaper == null) {
+            canvas.drawColor(0xFF101419);   // still decoding in the background (or out of memory)
+            return;
+        }
         float scale = Math.max(getWidth() / SOURCE_W, getHeight() / SOURCE_H);
         canvas.save();
         canvas.translate((getWidth() - SOURCE_W * scale) / 2f,

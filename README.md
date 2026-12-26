@@ -2,7 +2,7 @@
 
 Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** und **Ninja TV Home**. Baut keinerlei externe Verbindungen auf und skaliert automatisch für 720p-, 1080p- und 4K-TVs.
 
-## Funktionen (v3.8.7-ninja)
+## Funktionen (v3.8.9-ninja)
 
 - **Obere Leiste mit eigenen Buttons:** `Quellen` → `WLAN` → `Launcher-Einstellungen` → `TV-Einstellungen` – kompaktes Layout für 720p/1080p/4K ohne Überlappung mit Uhrzeit/Datum, dynamische D-Pad-Fokusketten
 - **Launcher-Einstellungen im Fusion-Stil** mit den Bereichen `AUSSEHEN`, `LAYOUT & VERHALTEN` und `SYSTEM & WERKZEUGE`
@@ -17,6 +17,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - **Bereich `SYSTEM & WERKZEUGE`:** `Debloating (App-Assistent)` und `Werks-Launcher (Ohne PC)`
 - **Debloating-Assistent** (`Debloating (App-Assistent)`) – zeigt bekannte Bloatware (umschaltbar: alle System-Apps) mit Live-Status `Aktiv` / `Deaktiviert`; per OK lassen sich Apps – auch geschützte System-Apps, bei denen Android TV den Deaktivieren-Button ausblendet (z. B. Druck-Spooler) – direkt am TV ohne PC über lokales Loopback-ADB (`127.0.0.1:5555`) deaktivieren und wieder aktivieren. Systemkritische Pakete sind per Schutzliste gesperrt, `Android App-Info öffnen` bleibt als Fallback; USB-Debugging muss nur währenddessen an sein und kann danach wieder ausgeschaltet werden
 - **Werks-Launcher (Ohne PC)** – integrierter, reiner Java-Localhost-ADB-Client (`127.0.0.1:5555`; `AdbCrypto`, `LocalAdbClient`, `StockLauncherActivity`) zeigt den Status des Werks-Launchers und deaktiviert (`pm disable-user --user 0`) bzw. aktiviert (`pm enable`) ihn direkt am TV. Voraussetzung: einmalig Entwickleroptionen + USB-/Netzwerk-Debugging einschalten und „Debugging zulassen?“ bestätigen. Danach kann USB-Debugging wieder ausgeschaltet werden – die Deaktivierung bleibt dauerhaft erhalten.
+- **Hintergrund-RAM-Optimierung für TVs mit wenig RAM (z. B. 2 GB):** Liegt der Launcher vollständig hinter einer anderen App oder den TV-Einstellungen, gibt er nach 2 Sekunden alle Hintergrund-Bitmaps, die App-Kacheln samt `RecyclerView`-Pool und den Ambient-Glow frei (ca. 80–90 MB beim 4K-Sturm); bei echtem Speicherdruck oder `onLowMemory()` sofort. Ein kurzes Weg-und-Zurück innerhalb von 2 Sekunden behält alles. Beim Zurückkehren werden die Wallpaper in voller `ARGB_8888`-Qualität asynchron im Hintergrund-Thread (`DesignDecodeExecutor`) nachgeladen, damit Home nicht ruckelt
 
 ## Bedienung
 
@@ -26,6 +27,16 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - **Apps verwalten:** OK auf einer App lange drücken bzw. die `+`-Kachel am Ende des Grids wählen
 
 ## Changelog
+
+### v3.8.9-ninja (versionCode 38)
+- Volle Hintergrund-RAM-Freigabe nach 2 Sekunden (`releaseBackgroundMemory()`): Hintergrund-Bitmaps, App-Kacheln samt `RecyclerView`-Pool und Ambient-Glow werden freigegeben (ca. 80–90 MB beim 4K-Sturm); Rückkehr innerhalb von 2 Sekunden behält alles, echter Speicherdruck (`TRIM_MEMORY_UI_HIDDEN` wird über den 2-Sekunden-Timer geleitet, `shouldReleaseNow()`) oder `onLowMemory()` räumt sofort
+- Asynchrones Nachladen: `StormLightningView` und `EyeTrackerView` dekodieren die `ARGB_8888`-Wallpaper über den gemeinsamen Hintergrund-Thread `DesignDecodeExecutor` mit Generations-Zähler – kein Blockieren des UI-Threads beim Zurückkehren auf Home, während des Ladens bleibt der Hintergrund dunkel (`#101419`)
+- OOM-Fallback ohne Endlos-Retries, doppelte Release-Blöcke zusammengeführt (336/336 Unit-Tests, 0 Lint-Fehler)
+
+### v3.8.8-ninja (versionCode 37)
+- Sofortige Freigabe der Hintergrund-Bitmaps und Regen-Puffer, sobald eine andere App oder die TV-Einstellungen im Vollbild liegen (ca. 73,7 MB beim 4K-Assassin-Hintergrund, ca. 6,3 MB bei Ninja); App-Kacheln blieben zunächst im Speicher
+- `onPause()` stoppt zusätzlich zur Sturm-Animation auch eine laufende Blick-Animation der Sharingan-Augen
+- Bitmaps in `releaseAssets()` sauber entkoppelt statt hart recycelt (kein HWUI-RenderThread-Absturz beim schnellen Wechseln), Nachladen in voller `ARGB_8888`-Qualität (334/334 Unit-Tests, 0 Lint-Fehler)
 
 ### v3.8.7-ninja (versionCode 36)
 - Launcher-Einstellungen im Stil von Living TV Fusion neu gegliedert: `AUSSEHEN` mit großer Vorschaukarte, die die Vollbild-Design-Galerie (`DesignPickerActivity`) für `Ninja (Sharingan)` und `Assassin's Creed` (4K Starkregen) öffnet; `LAYOUT & VERHALTEN`; eigener Bereich `SYSTEM & WERKZEUGE` für `Debloating (App-Assistent)` und `Werks-Launcher (Ohne PC)`
@@ -66,7 +77,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 |---|---|
 | Paketname | `dev.nextechquantum.ninjatvhome` |
 | Voraussetzung | Android TV 8.0+ (`minSdk 26`, `targetSdk 34`) |
-| Version | `3.8.7-ninja` (versionCode 36) |
+| Version | `3.8.9-ninja` (versionCode 38) |
 | Netzwerk | `android.permission.INTERNET` wird ausschließlich für lokales Loopback-ADB (`127.0.0.1:5555`) zum eigenen TV genutzt; keine Verbindung zu externen Servern oder ins Internet |
 | Optimiert für | Geräte mit wenig RAM (z. B. Android TV 10 / 2 GB RAM) |
 
