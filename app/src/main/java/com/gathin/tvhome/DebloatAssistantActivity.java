@@ -20,6 +20,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +73,11 @@ public final class DebloatAssistantActivity extends Activity {
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
         list.setAdapter(adapter);
+        // No cross-fade flash when a row switches between "Aktiv" and "Deaktiviert" (notifyItemChanged).
+        RecyclerView.ItemAnimator animator = list.getItemAnimator();
+        if (animator instanceof SimpleItemAnimator) {
+            ((SimpleItemAnimator) animator).setSupportsChangeAnimations(false);
+        }
 
         modeToggle.setOnClickListener(v -> {
             if (busy) return;

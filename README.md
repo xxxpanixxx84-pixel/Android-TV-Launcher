@@ -2,7 +2,7 @@
 
 Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** und **Ninja TV Home**. Baut keinerlei externe Verbindungen auf und skaliert automatisch für 720p-, 1080p- und 4K-TVs.
 
-## Funktionen (v3.8.9-ninja)
+## Funktionen (v3.8.10-ninja)
 
 - **Obere Leiste mit eigenen Buttons:** `Quellen` → `WLAN` → `Launcher-Einstellungen` → `TV-Einstellungen` – kompaktes Layout für 720p/1080p/4K ohne Überlappung mit Uhrzeit/Datum, dynamische D-Pad-Fokusketten
 - **Launcher-Einstellungen im Fusion-Stil** mit den Bereichen `AUSSEHEN`, `LAYOUT & VERHALTEN` und `SYSTEM & WERKZEUGE`
@@ -15,7 +15,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - **App-Farbschein (Ambient Glow)** – optional, in den Launcher-Einstellungen an-/ausschaltbar (Standard: Aus)
 - **App-Verwaltung auf dem Startbildschirm** – Langdruck auf eine App: `Durch andere App ersetzen`, `Zum Dock hinzufügen`, `Verschieben`, `Entfernen`, `App-Info`; die `+`-Kachel am Ende des Grids fügt ausgeblendete oder installierte Apps wieder hinzu
 - **Bereich `SYSTEM & WERKZEUGE`:** `Debloating (App-Assistent)` und `Werks-Launcher (Ohne PC)`
-- **Debloating-Assistent** (`Debloating (App-Assistent)`) – zeigt bekannte Bloatware (umschaltbar: alle System-Apps) mit Live-Status `Aktiv` / `Deaktiviert`; per OK lassen sich Apps – auch geschützte System-Apps, bei denen Android TV den Deaktivieren-Button ausblendet (z. B. Druck-Spooler) – direkt am TV ohne PC über lokales Loopback-ADB (`127.0.0.1:5555`) deaktivieren und wieder aktivieren. Systemkritische Pakete sind per Schutzliste gesperrt, `Android App-Info öffnen` bleibt als Fallback; USB-Debugging muss nur währenddessen an sein und kann danach wieder ausgeschaltet werden
+- **Debloating-Assistent** (`Debloating (App-Assistent)`) – zeigt bekannte Bloatware (umschaltbar: alle System-Apps) mit Live-Status `Aktiv` / `Deaktiviert`; per OK lassen sich Apps – auch geschützte System-Apps, bei denen Android TV den Deaktivieren-Button ausblendet (z. B. Druck-Spooler) – direkt am TV ohne PC über lokales Loopback-ADB (`127.0.0.1:5555`) deaktivieren und wieder aktivieren. Systemkritische Pakete sind per Schutzliste gesperrt, `Android App-Info öffnen` bleibt als Fallback; beim Umschalten zwischen `Aktiv` und `Deaktiviert` blitzen die Zeilen nicht mehr auf; USB-Debugging muss nur währenddessen an sein und kann danach wieder ausgeschaltet werden
 - **Werks-Launcher (Ohne PC)** – integrierter, reiner Java-Localhost-ADB-Client (`127.0.0.1:5555`; `AdbCrypto`, `LocalAdbClient`, `StockLauncherActivity`) zeigt den Status des Werks-Launchers und deaktiviert (`pm disable-user --user 0`) bzw. aktiviert (`pm enable`) ihn direkt am TV. Voraussetzung: einmalig Entwickleroptionen + USB-/Netzwerk-Debugging einschalten und „Debugging zulassen?“ bestätigen. Danach kann USB-Debugging wieder ausgeschaltet werden – die Deaktivierung bleibt dauerhaft erhalten.
 - **Hintergrund-RAM-Optimierung für TVs mit wenig RAM (z. B. 2 GB):** Liegt der Launcher vollständig hinter einer anderen App oder den TV-Einstellungen, gibt er nach 2 Sekunden alle Hintergrund-Bitmaps, die App-Kacheln samt `RecyclerView`-Pool und den Ambient-Glow frei (ca. 80–90 MB beim 4K-Sturm); bei echtem Speicherdruck oder `onLowMemory()` sofort. Ein kurzes Weg-und-Zurück innerhalb von 2 Sekunden behält alles. Beim Zurückkehren werden die Wallpaper in voller `ARGB_8888`-Qualität asynchron im Hintergrund-Thread (`DesignDecodeExecutor`) nachgeladen, damit Home nicht ruckelt
 
@@ -27,6 +27,9 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 - **Apps verwalten:** OK auf einer App lange drücken bzw. die `+`-Kachel am Ende des Grids wählen
 
 ## Changelog
+
+### v3.8.10-ninja (versionCode 39)
+- Flackerfreie Debloating-Liste: `setSupportsChangeAnimations(false)` in `DebloatAssistantActivity` verhindert das kurze Aufblitzen einer Zeile beim Umschalten zwischen `Aktiv` und `Deaktiviert` (336/336 Unit-Tests, 0 Lint-Fehler)
 
 ### v3.8.9-ninja (versionCode 38)
 - Volle Hintergrund-RAM-Freigabe nach 2 Sekunden (`releaseBackgroundMemory()`): Hintergrund-Bitmaps, App-Kacheln samt `RecyclerView`-Pool und Ambient-Glow werden freigegeben (ca. 80–90 MB beim 4K-Sturm); Rückkehr innerhalb von 2 Sekunden behält alles, echter Speicherdruck (`TRIM_MEMORY_UI_HIDDEN` wird über den 2-Sekunden-Timer geleitet, `shouldReleaseNow()`) oder `onLowMemory()` räumt sofort
@@ -77,7 +80,7 @@ Schlanker, werbefreier Launcher für Android TV auf Basis von **CleanYourTV** un
 |---|---|
 | Paketname | `dev.nextechquantum.ninjatvhome` |
 | Voraussetzung | Android TV 8.0+ (`minSdk 26`, `targetSdk 34`) |
-| Version | `3.8.9-ninja` (versionCode 38) |
+| Version | `3.8.10-ninja` (versionCode 39) |
 | Netzwerk | `android.permission.INTERNET` wird ausschließlich für lokales Loopback-ADB (`127.0.0.1:5555`) zum eigenen TV genutzt; keine Verbindung zu externen Servern oder ins Internet |
 | Optimiert für | Geräte mit wenig RAM (z. B. Android TV 10 / 2 GB RAM) |
 
