@@ -25,16 +25,45 @@
         android:textColor="#FFACB8C1"
         android:textSize="14sp" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/debloatScanButton"
+            style="@style/SettingsColumnChoice"
+            android:ellipsize="end"
+            android:nextFocusRight="@id/debloatModeToggle"
+            android:singleLine="true"
+            android:text="@string/debloat_scan_button"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/debloatModeToggle"
+            style="@style/SettingsColumnChoice"
+            android:ellipsize="end"
+            android:layout_marginEnd="0dp"
+            android:nextFocusLeft="@id/debloatScanButton"
+            android:singleLine="true" />
+    </LinearLayout>
+
     <TextView
-        android:id="@+id/debloatModeToggle"
-        style="@style/SettingsRow"
-        android:layout_marginTop="14dp" />
+        android:id="@+id/debloatScanSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/debloatStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:lineSpacingExtra="2dp"
         android:text="@string/stock_launcher_ready"
         android:textColor="#FFD5E1E8"
